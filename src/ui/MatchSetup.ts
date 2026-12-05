@@ -22,6 +22,7 @@ import {
   OPENROUTER_MODELS,
 } from '../ai/Models';
 import { aiServerKind } from '../ai/AiServer';
+import { loadTrained, TRAINED_OBJECTIVES, trainedState } from '../ai/trained/TrainedModels';
 import {
   bridgeConnected,
   bridgeConnection,
@@ -242,8 +243,12 @@ export class MatchSetup {
   // Every control follows the choices and the connections
   refresh(): void {
     for (const side of SIDES) this.showSide(side);
-    const ai = SIDES.some((side) => segValue(SIDE_GROUP[side]) !== 'none');
+    // AI timing is about waiting for answers: the trained commander has none to wait for
+    const ai = SIDES.some((side) => segValue(SIDE_GROUP[side]).includes('llm'));
     $('row-timing').hidden = !ai;
+    // A trained side's model is read while the menu is open, so Start has it at hand
+    if (SIDES.some((side) => segValue(SIDE_GROUP[side]) === 'trained'))
+      loadTrained(segValue('cfg-objective') as Objective);
     this.onChange();
   }
 
@@ -381,8 +386,33 @@ export class MatchSetup {
   // its requests go and whether that can run them. A match that would only fail is not started.
   private problem(side: Side): { text: string; focus: () => void } | null {
     const ai = segValue(SIDE_GROUP[side]);
-    if (!ai.includes('llm')) return null;
     const name = SIDE_NAME[side];
+    if (ai === 'trained') {
+      const objective = segValue('cfg-objective') as Objective;
+      const trained = trainedState(objective);
+      const focus = () => $(SIDE_GROUP[side]).querySelector<HTMLElement>('button.active')?.focus();
+      if (trained.state === 'ready') return null;
+      if (trained.state === 'none')
+        return {
+          text: `There is no trained commander for ${objective} yet (only for ${TRAINED_OBJECTIVES.join(' and ')}): choose another objective, or another commander for the ${name} side.`,
+          focus,
+        };
+      if (trained.state === 'loading') {
+        loadTrained(objective);
+        return {
+          text: 'Still reading the trained commander: wait a moment, then press Start again.',
+          focus,
+        };
+      }
+      return {
+        text: `The trained commander could not be read (${trained.reason}). Press Start to try again, or choose another commander for the ${name} side.`,
+        focus: () => {
+          loadTrained(objective);
+          focus();
+        },
+      };
+    }
+    if (!ai.includes('llm')) return null;
     const way = this.way(side);
     const atWay = () => this.focusWay(side);
     const atConnect = () => $(`connect-${side}-btn`).focus();

@@ -1,0 +1,19 @@
+{
+  "$comment": "The trained commander (D66) against the rule layer: control and base on random maps (the models were trained on random maps, and the fixed map favours East, P11), 20 seeds, sides swapped. No AI server is asked: the networks run in the match.",
+  "name": "trained-vs-rules",
+  "conditions": [
+    {
+      "name": "trained vs rules",
+      "subject": { "commander": "trained" },
+      "opponent": { "commander": "rules" }
+    }
+  ],
+  "objectives": ["control", "base"],
+  "maps": ["random"],
+  "soldiers": 150,
+  "timing": "paused",
+  "seeds": { "count": 20, "base": 5000 },
+  "swapSides": true,
+  "parallel": 6,
+  "out": "../results/trained-vs-rules"
+}
