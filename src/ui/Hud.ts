@@ -25,6 +25,7 @@ export function sideCommander(config: SimConfig, faction: Faction): string {
   const west = faction === Faction.FRIENDLY;
   const ai = west ? config.friendlyAI : config.enemyAI;
   if (!ai || ai === 'none') return west ? 'You' : 'Rules';
+  if (ai === 'trained') return 'Trained';
   const model = ai.includes('llm') ? (west ? config.friendlyModel : config.enemyModel) : undefined;
   const tactical = west ? config.friendlyTactical : config.enemyTactical;
   return commanderLabel(ai === 'llm' ? null : TACTICAL_NAME[tactical ?? 'jev'], modelLabel(model));

@@ -23,7 +23,12 @@ import { SIM_STEP, STEPS_PER_SECOND } from '../src/engine/Rules';
 import { BATTLE_CONFIG, Faction, type SideAI, type SimConfig } from '../src/types/types';
 import type { Renderer } from '../src/rendering/Renderer';
 import type { MinimapRenderer } from '../src/rendering/MinimapRenderer';
-import { tacticalOf, usesAi, type MatchDef, type SideSpec } from './plan';
+import { tacticalOf, trainedModelFile, usesAi, type MatchDef, type SideSpec } from './plan';
+import { readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { TrainedController } from '../src/ai/trained/TrainedController';
+import { readModel } from '../src/ai/trained/Model';
 import { outcomeHash } from './results';
 
 // What the main thread gives a worker
@@ -58,6 +63,7 @@ interface RequestSeen {
   held: boolean; // paused timing: applied after its side's tactical answer of the same step
 }
 
+const REPOSITORY = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const FRAME_MS = 1000 / 60;
 // Real-time pacing has fallen behind when the battle lags the wall clock by more than this
 const BEHIND_SECONDS = 3 * SIM_STEP;
@@ -152,6 +158,7 @@ export function toAiServer(url: string, aiServer: string | null): boolean {
 }
 
 function sideAi(side: SideSpec): SideAI {
+  if (side.commander === 'trained') return 'trained';
   return side.commander === 'rules' ? 'none' : side.commander === 'llm' ? 'llm' : 'jev+llm';
 }
 
@@ -294,6 +301,32 @@ export async function playMatch(
     }) as typeof fetch;
 
   const controllers: AIController[] = [];
+  // The trained commanders (D66): their networks run in the match itself. Each has random
+  // numbers of its own from the match's seed, so the same match is the same battle again.
+  const trained: Record<string, unknown> = {};
+  const trainedSides: Partial<Record<'west' | 'east', TrainedController>> = {};
+  for (const [faction, name, side] of [
+    [Faction.FRIENDLY, 'west', d.west],
+    [Faction.ENEMY, 'east', d.east],
+  ] as const) {
+    if (side.commander !== 'trained') continue;
+    const file = trainedModelFile(side, d.objective);
+    const bytes = readFileSync(resolve(REPOSITORY, file));
+    const model = readModel(
+      bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer
+    );
+    const controller = new TrainedController(engine, sm, faction, {
+      model,
+      seed: d.seed * 2 + (name === 'west' ? 0 : 1),
+    });
+    trainedSides[name] = controller;
+    controllers.push(controller);
+    trained[name] = {
+      file,
+      sha256: createHash('sha256').update(bytes).digest('hex'),
+      model: model.header,
+    };
+  }
   for (const [faction, name, side] of [
     [Faction.FRIENDLY, 'west', d.west],
     [Faction.ENEMY, 'east', d.east],
@@ -372,7 +405,7 @@ export async function playMatch(
     }
   });
 
-  const ai = controllers.length > 0;
+  const ai = controllers.some((c) => c instanceof AiLayer);
   let error: string | null = null;
   let pacing: Record<string, unknown>;
   if (ai && d.timing === 'realtime') {
@@ -469,6 +502,13 @@ export async function playMatch(
     code: job.code,
     node: process.version,
     aiServer: job.aiServer ? { address: job.aiServer, status: job.aiServerStatus } : null,
+    // The trained commanders: the model file each played from, and what it decided
+    trained: Object.fromEntries(
+      Object.entries(trained).map(([name, t]) => [
+        name,
+        { ...(t as object), decisions: trainedSides[name as 'west' | 'east']!.decisions },
+      ])
+    ),
     startedAt,
     wallSeconds: Math.round(performance.now() - wallStart) / 1000,
     steps,
