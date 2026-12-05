@@ -1,0 +1,19 @@
+{
+  "$comment": "Do random maps favour a side? The rule heroes against themselves on 200 random maps (seeds 1000 to 1199). No AI, no cost.",
+  "name": "balance",
+  "conditions": [
+    {
+      "name": "rules vs rules",
+      "subject": { "commander": "rules" },
+      "opponent": { "commander": "rules" }
+    }
+  ],
+  "objectives": ["control"],
+  "maps": ["random"],
+  "soldiers": 150,
+  "timing": "paused",
+  "seeds": { "count": 200, "base": 1000 },
+  "swapSides": true,
+  "parallel": 4,
+  "out": "../results/balance"
+}

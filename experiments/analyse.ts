@@ -17,7 +17,7 @@ import {
   type Json,
   type Row,
 } from './results';
-import { maxOf, mean, median, minOf, newcombe, p90, sd, wilson } from './stats';
+import { bootstrapMean, maxOf, mean, median, minOf, newcombe, p90, sd, wilson } from './stats';
 import { sideText, type MatchDef, type SideSpec } from './plan';
 
 type Def = Omit<MatchDef, 'mapGrid'>;
@@ -41,6 +41,94 @@ const spread = (values: number[], d = 1) =>
 // Matches that have a result (a winner or a draw); not finished and errors are counted apart
 const decided = (ms: Match[]) => ms.filter((m) => m.row.status === 'finished');
 
+// The subject's score in a match: a win 1, a draw 0.5, a loss 0
+const scoreOf = (r: Row): number | null =>
+  r.subject_result === 'win'
+    ? 1
+    : r.subject_result === 'draw'
+      ? 0.5
+      : r.subject_result === 'loss'
+        ? 0
+        : null;
+
+// The subject's margin by the objective's own measure: control points, the bases' HP (percent
+// points), the armies' HP left (elimination). Not comparable between objectives.
+const MARGIN_COLUMN: Record<string, string> = {
+  control: 'points',
+  base: 'base_hp_pct',
+  elimination: 'hp_left',
+};
+function marginOf(r: Row): number | null {
+  const col = MARGIN_COLUMN[String(r.objective)];
+  if (!col) return null;
+  const a = num(r[`subject_${col}`]);
+  const b = num(r[`opponent_${col}`]);
+  return a === null || b === null ? null : a - b;
+}
+
+// A seed's matches belong together (the same map and start, the subject once on each side): the
+// unit the intervals are computed over
+const seedOf = (r: Row) => `${r.objective}|${r.map}|${r.seed}`;
+
+// One value per seed: the mean of `value` over the seed's decided matches
+function perSeed(rows: Row[], value: (r: Row) => number | null): Map<string, number> {
+  const groups = new Map<string, number[]>();
+  for (const r of rows) {
+    const v = value(r);
+    if (v === null) continue;
+    groups.set(seedOf(r), [...(groups.get(seedOf(r)) ?? []), v]);
+  }
+  return new Map([...groups].map(([k, v]) => [k, mean(v)!]));
+}
+
+// The mean over seeds with its bootstrap interval, as cells `<name>`, `<name>_ci95_low/high`
+function seedCells(
+  name: string,
+  rows: Row[],
+  value: (r: Row) => number | null,
+  digits: number
+): Row {
+  const values = [...perSeed(rows, value).values()];
+  const ci = bootstrapMean(values);
+  return {
+    [name]: r2(mean(values), digits),
+    [`${name}_ci95_low`]: r2(ci ? ci[0] : null, digits),
+    [`${name}_ci95_high`]: r2(ci ? ci[1] : null, digits),
+  };
+}
+
+// The paired difference A − B of `value`: per seed and side both conditions played, then the
+// mean per seed; the interval is a bootstrap over those seeds
+function pairedCells(
+  name: string,
+  a: Row[],
+  b: Row[],
+  value: (r: Row) => number | null,
+  digits: number
+): Row {
+  const id = (r: Row) => `${seedOf(r)}|${r.subject_side}`;
+  const other = new Map<string, number>();
+  for (const r of b) {
+    const v = value(r);
+    if (v !== null) other.set(id(r), v);
+  }
+  const groups = new Map<string, number[]>();
+  for (const r of a) {
+    const v = value(r);
+    const w = other.get(id(r));
+    if (v === null || w === undefined) continue;
+    groups.set(seedOf(r), [...(groups.get(seedOf(r)) ?? []), v - w]);
+  }
+  const diffs = [...groups.values()].map((v) => mean(v)!);
+  const ci = bootstrapMean(diffs);
+  return {
+    [`${name}_seeds`]: diffs.length,
+    [`${name}_difference`]: r2(mean(diffs), digits),
+    [`${name}_difference_ci95_low`]: r2(ci ? ci[0] : null, digits),
+    [`${name}_difference_ci95_high`]: r2(ci ? ci[1] : null, digits),
+  };
+}
+
 function outcomeRow(name: Record<string, string>, ms: Match[]): Row {
   const done = decided(ms);
   const rows = done.map((m) => m.row);
@@ -49,6 +137,8 @@ function outcomeRow(name: Record<string, string>, ms: Match[]): Row {
   const dr = rows.filter((r) => r.subject_result === 'draw').length;
   const ci = wilson(w, done.length);
   const stopped = ms.filter((m) => ROLES.some((role) => m.row[`${role}_stopped`] === true)).length;
+  // The margin has a meaning only within one objective
+  const oneObjective = new Set(rows.map((r) => r.objective)).size <= 1;
   return {
     ...name,
     matches: ms.length,
@@ -59,6 +149,9 @@ function outcomeRow(name: Record<string, string>, ms: Match[]): Row {
     win_rate: r2(done.length ? w / done.length : null, 4),
     win_rate_ci95_low: r2(ci ? ci[0] : null, 4),
     win_rate_ci95_high: r2(ci ? ci[1] : null, 4),
+    seeds: perSeed(rows, scoreOf).size,
+    ...seedCells('score', rows, scoreOf, 4),
+    ...seedCells('margin', oneObjective ? rows : [], marginOf, 2),
     not_finished: ms.filter((m) => m.row.status === 'not finished').length,
     errors: ms.filter((m) => m.row.status === 'error').length,
     with_stopped_layer: stopped,
@@ -149,12 +242,27 @@ function layerRows(condition: string, ms: Match[]): Row[] {
     const [who, kind] = role.split('_');
     const times: number[] = [];
     const game: number[] = [];
+    // What the LLM's answers gave (from the decisions the match log keeps): answers with no
+    // usable order at all (an unreadable reply counts here: the layer goes on, the side gets
+    // nothing), orders applied, entries refused
+    let answers = 0;
+    let withoutOrders = 0;
+    let applied = 0;
+    let refused = 0;
     for (const m of present) {
       const side =
         who === 'subject' ? m.row.subject_side : m.row.subject_side === 'west' ? 'east' : 'west';
       const ai = ((m.log.ai as Json)[String(side)] ?? {}) as Json;
       const layer = (kind === 'llm' ? ai.llm : ai.jev) as Json | undefined;
       if (layer) times.push(...answerTimes(layer));
+      if (layer && kind === 'llm')
+        for (const d of (Array.isArray(layer.decisions) ? layer.decisions : []) as Json[]) {
+          const orders = Array.isArray(d.orders) ? d.orders.length : 0;
+          answers++;
+          if (!orders) withoutOrders++;
+          applied += orders;
+          refused += Array.isArray(d.rejected) ? d.rejected.length : 0;
+        }
       const seen = ((m.log.experiment as Json).requests ?? []) as Json[];
       for (const s of seen)
         if (s.layer === `${side}.${kind}` && num(s.arrivedAt) !== null && num(s.sentAt) !== null)
@@ -176,6 +284,10 @@ function layerRows(condition: string, ms: Match[]): Row[] {
       failed: total('failed'),
       skipped: total('skipped'),
       stopped_in_matches: rows.filter((r) => r[`${role}_stopped`] === true).length,
+      answers_without_orders: kind === 'llm' ? withoutOrders : null,
+      orders_applied: kind === 'llm' ? applied : null,
+      entries_refused: kind === 'llm' ? refused : null,
+      decisions: kind === 'llm' ? answers : null,
       answers: times.length,
       answer_ms_mean: r2(mean(times), 1),
       answer_ms_median: r2(median(times), 1),
@@ -253,6 +365,7 @@ export function analyse(dir: string, outDir = join(dir, 'analysis')): { report: 
           : `${m.row.west_commander}${m.row.west_model ? `:${m.row.west_model}` : ''}`
       );
   const comparisonRows: Row[] = [];
+  const rowsOf = (c: string) => decided(of(c)).map((m) => m.row);
   for (let i = 0; i < conditionRows.length; i++)
     for (let j = i + 1; j < conditionRows.length; j++) {
       const a = conditionRows[i];
@@ -268,6 +381,20 @@ export function analyse(dir: string, outDir = join(dir, 'analysis')): { report: 
         difference: r2(diff ? diff.diff : null, 4),
         difference_ci95_low: r2(diff ? diff.lower : null, 4),
         difference_ci95_high: r2(diff ? diff.upper : null, 4),
+        ...pairedCells(
+          'score',
+          rowsOf(String(a.condition)),
+          rowsOf(String(b.condition)),
+          scoreOf,
+          4
+        ),
+        ...pairedCells(
+          'margin',
+          rowsOf(String(a.condition)),
+          rowsOf(String(b.condition)),
+          marginOf,
+          2
+        ),
       });
     }
 
@@ -308,7 +435,7 @@ export function analyse(dir: string, outDir = join(dir, 'analysis')): { report: 
   );
   lines.push('');
   lines.push(
-    'Win rate: the subject\'s wins over the matches with a result (draws count as not won); 95% Wilson interval. Casualties: soldiers lost, mean ± SD [min–max]. A match whose AI layer stopped keeps its result (its heroes went on under the rules or the LLM alone) and is counted under "stopped layer".'
+    "Win rate: the subject's wins over the matches with a result (draws count as not won); 95% Wilson interval, which counts every match as independent. Score: a win 1, a draw 0.5, a loss 0, averaged per seed and then over the seeds; margin: the subject's lead by the objective's own measure (control: points; base: the bases' HP in percent points; elimination: the armies' HP left), averaged the same way; both with a 95% bootstrap interval over the seeds (the two mirrored matches of a seed are one unit; no interval below two seeds). Casualties: soldiers lost, mean ± SD [min–max]. A match whose AI layer stopped keeps its result (its heroes went on under the rules or the LLM alone) and is counted under \"stopped layer\"."
   );
   lines.push('');
   lines.push('## Conditions');
@@ -319,6 +446,8 @@ export function analyse(dir: string, outDir = join(dir, 'analysis')): { report: 
         ...r,
         wr: `${pct(num(r.win_rate))} [${pct(num(r.win_rate_ci95_low))}, ${pct(num(r.win_rate_ci95_high))}]`,
         wld: `${r.wins} / ${r.losses} / ${r.draws}`,
+        sc: `${fmt(num(r.score), 3)} [${fmt(num(r.score_ci95_low), 3)}, ${fmt(num(r.score_ci95_high), 3)}]`,
+        mg: `${fmt(num(r.margin))} [${fmt(num(r.margin_ci95_low))}, ${fmt(num(r.margin_ci95_high))}]`,
         sl: spread(
           nums(
             decided(of(String(r.condition))).map((m) => m.row),
@@ -343,6 +472,9 @@ export function analyse(dir: string, outDir = join(dir, 'analysis')): { report: 
         ['matches', 'Matches'],
         ['wld', 'W / L / D'],
         ['wr', 'Win rate [95% CI]'],
+        ['seeds', 'Seeds'],
+        ['sc', 'Score [95% CI over seeds]'],
+        ['mg', 'Margin [95% CI over seeds]'],
         ['sl', 'Subject soldiers lost'],
         ['ol', 'Opponent soldiers lost'],
         ['len', 'Length (s)'],
@@ -407,7 +539,7 @@ export function analyse(dir: string, outDir = join(dir, 'analysis')): { report: 
   lines.push('## AI layers');
   lines.push('');
   lines.push(
-    'Answer times over every answered request of the role (ms; p90 by nearest rank). Game latency: simulation seconds between a request and its answer (real-time timing; paused timing gives one step, 0.0167 s). Cost: as the answers reported it (an estimate at API prices for Claude through the Agent SDK; none for Jev, Snap or a local model).'
+    'Answer times over every answered request of the role (ms; p90 by nearest rank). Game latency: simulation seconds between a request and its answer (real-time timing; paused timing gives one step, 0.0167 s). No orders: the answers of the LLM that gave no usable order (an unreadable reply is one of them; it is not among Failed, which counts requests without an answer); Orders: orders applied; Refused: entries of an answer that were refused (an order, or a field such as the stance). Cost: as the answers reported it (an estimate at API prices for Claude through the Agent SDK; none for Jev, Snap or a local model).'
   );
   lines.push('');
   lines.push(
@@ -419,6 +551,9 @@ export function analyse(dir: string, outDir = join(dir, 'analysis')): { report: 
       ['failed', 'Failed'],
       ['skipped', 'Skipped'],
       ['stopped_in_matches', 'Stopped in'],
+      ['answers_without_orders', 'No orders'],
+      ['orders_applied', 'Orders'],
+      ['entries_refused', 'Refused'],
       ['answer_ms_mean', 'Mean'],
       ['answer_ms_median', 'Median'],
       ['answer_ms_p90', 'p90'],
@@ -432,7 +567,7 @@ export function analyse(dir: string, outDir = join(dir, 'analysis')): { report: 
   lines.push('## Conditions with the same opponent');
   lines.push('');
   lines.push(
-    "Difference of the subjects' win rates (A − B) with Newcombe's hybrid score interval (95%). It treats the two conditions as independent samples; they share seeds and maps, which this interval does not use."
+    "Difference of the subjects' win rates (A − B) with Newcombe's hybrid score interval (95%). It treats the two conditions as independent samples. Paired: the difference per seed and side both conditions played (the same map and start), averaged per seed, with a 95% bootstrap interval over those seeds, for the score and for the margin."
   );
   lines.push('');
   lines.push(
@@ -440,12 +575,17 @@ export function analyse(dir: string, outDir = join(dir, 'analysis')): { report: 
       comparisonRows.map((r) => ({
         ...r,
         d: `${pct(num(r.difference))} [${pct(num(r.difference_ci95_low))}, ${pct(num(r.difference_ci95_high))}]`,
+        ps: `${fmt(num(r.score_difference), 3)} [${fmt(num(r.score_difference_ci95_low), 3)}, ${fmt(num(r.score_difference_ci95_high), 3)}]`,
+        pm: `${fmt(num(r.margin_difference))} [${fmt(num(r.margin_difference_ci95_low))}, ${fmt(num(r.margin_difference_ci95_high))}]`,
       })),
       [
         ['condition_a', 'A'],
         ['condition_b', 'B'],
         ['opponent', 'Opponent'],
         ['d', 'Difference [95% CI]'],
+        ['score_seeds', 'Paired seeds'],
+        ['ps', 'Paired score difference [95% CI]'],
+        ['pm', 'Paired margin difference [95% CI]'],
       ]
     )
   );
