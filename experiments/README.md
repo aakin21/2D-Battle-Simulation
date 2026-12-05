@@ -319,5 +319,5 @@ No plotting library; no new dependency.
 
 ## Tests
 
-`tests/smoke/experiment.ts` (outside the repository, CASES 36) plays plans against a fake AI server
+`tests/smoke/experiment.ts` (CASES 36) plays plans against a fake AI server
 on 127.0.0.1 only; no real AI service is called. Run it with `./run-all.sh only experiment`.

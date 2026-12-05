@@ -7,7 +7,7 @@ import { FIXED_MAP } from '../maps/fixedMap';
 import { GRID_SIZE, IBattlefield, TerrainType } from '../types/types';
 
 // The battle behind the front end: a recorded battle of rule heroes on both sides
-// (`public/attract/battle.replay`, made headless by `../tests/smoke/attract-record.ts`) played in a
+// (`public/attract/battle.replay`, made headless by `tests/smoke/attract-record.ts`) played in a
 // loop on its own canvas by a ReplayPlayer and a Renderer of its own. Nothing is simulated: no
 // StateManager and no SimulationEngine, and the page's random numbers are never drawn: the player
 // reads the file's frames, the renderer's effects draw from their own generator (fxRandom). So the

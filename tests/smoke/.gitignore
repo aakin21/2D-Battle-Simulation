@@ -1,0 +1,6 @@
+out/*
+!out/same-main.txt
+!out/prompts-main.txt
+!out/drawlog-main.txt
+agents/*/out/
+agents/*/*/out/
