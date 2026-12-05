@@ -1,0 +1,18 @@
+classic default              seed 1  5e52d294452dfb1b  units 368
+classic default              seed 2  b49ca64a2be3bc56  units 274
+classic waves x5             seed 1  c673fefe45eaa4f7  units 716
+classic waves x5             seed 2  a24e3ec1d1538a00  units 788
+stress                       seed 1  10ac95478fdedfc8  units 3904
+stress                       seed 2  525778f7de2607ca  units 4021
+battle elimination random    seed 1  f92b0edd22eae17f  units 192
+battle elimination random    seed 2  8139494f52c7eb37  units 219
+battle elimination fixed     seed 1  cd293f68c116b331  units 239
+battle elimination fixed     seed 2  8f93b8d4eb369b89  units 235
+battle control random        seed 1  e806c27775740196  units 306
+battle control random        seed 2  408aa3d9509504d7  units 306
+battle control fixed         seed 1  6e906eb6ae22ba6a  units 306
+battle control fixed         seed 2  b87fae54bf6b1094  units 306
+battle base random           seed 1  7476619bdd43b900  units 161
+battle base random           seed 2  1f08882f6c3177f5  units 139
+battle base fixed            seed 1  333c21fd313f0fae  units 129
+battle base fixed            seed 2  e7d0302156cae5cd  units 163
