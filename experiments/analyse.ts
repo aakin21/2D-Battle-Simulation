@@ -234,6 +234,79 @@ function pairRow(condition: string, ms: Match[]): Row {
   };
 }
 
+// --- The rules' baseline (control matches) ---
+// Rules against rules on a seed shows how far that map and start favour a side before any AI
+// plays: the West side's margin in points. A seed is balanced below BALANCED_POINTS, lopsided
+// above LOPSIDED_POINTS, medium between; a subject's side on a seed is behind, even or ahead by
+// what the rules did on that side (the same threshold as balanced).
+export const BALANCED_POINTS = 100;
+export const LOPSIDED_POINTS = 300;
+
+const stratumOf = (westMargin: number) =>
+  Math.abs(westMargin) < BALANCED_POINTS
+    ? 'balanced'
+    : Math.abs(westMargin) <= LOPSIDED_POINTS
+      ? 'medium'
+      : 'lopsided';
+
+// West's margin per seed from the matches with the rules on both sides
+function rulesBaseline(matches: Match[]): Map<string, number> {
+  const out = new Map<string, number>();
+  for (const { row } of decided(matches)) {
+    if (row.objective !== 'control') continue;
+    if (row.west_commander !== 'rules' || row.east_commander !== 'rules') continue;
+    const m = marginOf(row);
+    if (m !== null) out.set(seedOf(row), row.subject_side === 'west' ? m : -m);
+  }
+  return out;
+}
+
+function baselineRows(baseline: Map<string, number>): Row[] {
+  return [...baseline]
+    .map(([id, west]) => {
+      const [objective, map, seed] = id.split('|');
+      return { objective, map, seed: Number(seed), west_margin: west, stratum: stratumOf(west) };
+    })
+    .sort((a, b) => a.seed - b.seed);
+}
+
+// A condition's matches by where the rules stood on the subject's side of that seed
+function byBaselineRows(condition: string, ms: Match[], baseline: Map<string, number>): Row[] {
+  const groups = new Map<string, { row: Row; base: number }[]>();
+  for (const { row } of decided(ms)) {
+    const west = baseline.get(seedOf(row));
+    if (west === undefined) continue;
+    const base = row.subject_side === 'west' ? west : -west;
+    const where = base < -BALANCED_POINTS ? 'behind' : base > BALANCED_POINTS ? 'ahead' : 'even';
+    groups.set(where, [...(groups.get(where) ?? []), { row, base }]);
+  }
+  return ['behind', 'even', 'ahead']
+    .filter((w) => groups.has(w))
+    .map((where) => {
+      const g = groups.get(where)!;
+      const rows = g.map((x) => x.row);
+      const margins = g.map((x) => marginOf(x.row)).filter((v): v is number => v !== null);
+      const gains = g
+        .map((x) => {
+          const m = marginOf(x.row);
+          return m === null ? null : m - x.base;
+        })
+        .filter((v): v is number => v !== null);
+      return {
+        condition,
+        rules_on_that_side: where,
+        matches: rows.length,
+        wins: rows.filter((r) => r.subject_result === 'win').length,
+        losses: rows.filter((r) => r.subject_result === 'loss').length,
+        draws: rows.filter((r) => r.subject_result === 'draw').length,
+        score: r2(mean(rows.map(scoreOf).filter((v): v is number => v !== null)), 4),
+        rules_margin_mean: r2(mean(g.map((x) => x.base))),
+        margin_mean: r2(mean(margins)),
+        gain_over_rules_mean: r2(mean(gains)),
+      };
+    });
+}
+
 function layerRows(condition: string, ms: Match[]): Row[] {
   const out: Row[] = [];
   for (const role of ROLES) {
@@ -351,6 +424,9 @@ export function analyse(dir: string, outDir = join(dir, 'analysis')): { report: 
   const sideRows = conditions.map((c) => sideRow(c, of(c)));
   const pairRows = conditions.map((c) => pairRow(c, of(c)));
   const layers = conditions.flatMap((c) => layerRows(c, of(c)));
+  const baseline = rulesBaseline(matches);
+  const baselines = baselineRows(baseline);
+  const byBaseline = conditions.flatMap((c) => byBaselineRows(c, of(c), baseline));
 
   // Conditions that play the same opponent: the difference of the subjects' win rates
   const opponentOf = new Map<string, string>();
@@ -419,6 +495,11 @@ export function analyse(dir: string, outDir = join(dir, 'analysis')): { report: 
   csv('sides.csv', sideRows);
   csv('pairs.csv', pairRows);
   csv('layers.csv', layers);
+  writeAtomic(
+    join(outDir, 'baseline.csv'),
+    toCsv(baselines, ['objective', 'map', 'seed', 'west_margin', 'stratum'])
+  );
+  csv('by_baseline.csv', byBaseline);
   csv('comparisons.csv', comparisonRows);
   writeAtomic(
     join(outDir, 'missing.csv'),
@@ -536,6 +617,36 @@ export function analyse(dir: string, outDir = join(dir, 'analysis')): { report: 
       ]
     )
   );
+  if (baselines.length) {
+    lines.push("## The rules' baseline");
+    lines.push('');
+    lines.push(
+      `Rules against rules on a seed: how far its map and start favour a side before any AI plays (control; West's margin in points). A seed is balanced below ${BALANCED_POINTS} points, lopsided above ${LOPSIDED_POINTS}, medium between (baseline.csv has every seed). Below, each condition's matches by where the rules stood on the subject's side of that seed: behind (the rules lost there by more than ${BALANCED_POINTS}), even, ahead. Gain: the subject's margin minus the rules' on the same seed and side. The rules against themselves gain 0 by construction.`
+    );
+    lines.push('');
+    for (const stratum of ['balanced', 'medium', 'lopsided']) {
+      const seeds = baselines.filter((b) => b.stratum === stratum).map((b) => b.seed);
+      lines.push(
+        `- ${stratum}: ${seeds.length} seed(s)${seeds.length ? `: ${seeds.slice(0, 12).join(', ')}${seeds.length > 12 ? ', …' : ''}` : ''}`
+      );
+    }
+    lines.push('');
+    lines.push(
+      mdTable(
+        byBaseline.map((r) => ({ ...r, wld: `${r.wins} / ${r.losses} / ${r.draws}` })),
+        [
+          ['condition', 'Condition'],
+          ['rules_on_that_side', 'The rules there'],
+          ['matches', 'Matches'],
+          ['wld', 'W / L / D'],
+          ['score', 'Score'],
+          ['rules_margin_mean', "Rules' margin"],
+          ['margin_mean', 'Margin'],
+          ['gain_over_rules_mean', 'Gain'],
+        ]
+      )
+    );
+  }
   lines.push('## AI layers');
   lines.push('');
   lines.push(
