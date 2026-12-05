@@ -65,6 +65,14 @@ export function heroQuestions(
   };
 }
 
+// The same options starting `by` places later, the first ones moved to the end (JevController:
+// the order turns with every request, against the models' lean toward the first option)
+export function turned<T>(options: T[], by: number): T[] {
+  if (options.length === 0) return options;
+  const start = ((by % options.length) + options.length) % options.length;
+  return [...options.slice(start), ...options.slice(0, start)];
+}
+
 // The options Jev can choose from for one hero. Moves are short steps: Jev decides locally, the
 // LLM moves map-wide. `strays` are the side's stray clusters (strayClusters); `threats` gives the
 // side's cost of tiles near enemies (threatCosts), computed only when a hero needs it.
