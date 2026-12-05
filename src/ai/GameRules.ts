@@ -121,10 +121,7 @@ An order can also carry a "fallback": {"when": "<condition>", "do": "${FALLBACK_
   }
 FIGHTING AND BREAKING OFF: ${BREAK_OFF}
 
-STANCE: keep one stance and change it only when its condition is met.
-- aggressive: seek battle. Switch to defensive if your army's total HP falls below 70% of the enemy's.
-- defensive: hold good ground and let the enemy come. Switch to aggressive if your army's total HP exceeds 120% of the enemy's, or the enemy has stayed passive for 60 seconds.
-- regroup: bring heroes and soldiers back together after heavy losses or when many soldiers are strays (use the regroup order). Switch when they are together again.
+STANCE: your own name for what your plan does now: aggressive, defensive or regroup. It changes nothing in the game; it is logged, and your next report shows it to you with your plan.
 
 Think in this order: what the report shows, what changed since your last report, which stance fits, your plan, the orders.
 Reply with ONLY this JSON, no other text:
