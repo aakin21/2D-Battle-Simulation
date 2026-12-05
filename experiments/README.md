@@ -19,6 +19,7 @@ log (`src/ui/MatchLog.ts`) with a block saying how to repeat it.
 | `plan.example.json` | A plan with every field |
 | `plans/pilot.json` | The first pilot (below); on the fixed map, which favours East (P11): kept for the trial of 2026-11-22 |
 | `plans/balance.json` | Do random maps favour a side? Rules against rules on 200 random maps ; no AI, no cost: the base for choosing an experiment's seeds |
+| `plans/experiment-1-layers.json` | Experiment 1: Sonnet alone, with Jev and with Snap, each against the rules and against each other, Sonnet against itself as the measure of noise; control, paused timing, six seeds chosen by stratum from `balance.json`'s result (96 matches, 84 with an LLM; about 4 hours) |
 
 Built with esbuild into `dist-experiments/` (as the AI bridge is built), checked by `npm run
 typecheck`, `npm run lint` and `npm run format:check`. No new dependency. Results go to
@@ -281,6 +282,12 @@ not (an answer's time decides when it is applied).
   both conditions played (the same map and start), averaged per seed, with a bootstrap interval
   over those seeds. With rules vs rules in the plan, a condition's paired margin difference against
   it is "against what the rules did on that seed and side".
+- `baseline.csv` and `by_baseline.csv` (control matches, when the folder has rules against rules):
+  per seed, West's margin with the rules on both sides, which is how far that map and start favour
+  a side before any AI plays, and the seed's stratum (balanced below 100 points, lopsided above 300,
+  medium between); and each condition's matches by where the rules stood on the subject's side of
+  that seed (behind, even, ahead), with the subject's gain over the rules there. Seeds for an
+  experiment are chosen from these strata before any AI match is played.
 - `missing.csv`: the planned matches with no file, so every pairing can be checked for both side
   assignments and every seed.
 
