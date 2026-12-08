@@ -939,7 +939,10 @@ select {
 /* ---------- Experiments ---------- */
 
 /* A column of cards: how a match is measured, a card per experiment, what the numbers cannot say */
+/* Its text can be selected and copied (the menus' text cannot) */
 .experiments-body {
+  user-select: text;
+  -webkit-user-select: text;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -947,7 +950,7 @@ select {
 }
 
 .exp-card {
-  width: min(980px, 100%);
+  width: min(1100px, 100%);
   line-height: 1.35;
 }
 
@@ -1014,8 +1017,7 @@ select {
   border-collapse: collapse;
 }
 
-.exp-table .exp-num,
-.exp-share-num {
+.exp-table td.exp-num {
   white-space: nowrap;
 }
 
@@ -1040,40 +1042,41 @@ select {
   border-bottom: 2px solid var(--well-dark);
 }
 
-.exp-table th:nth-child(n + 3),
+.exp-table th.exp-num,
 .exp-table .exp-num {
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
 
-.exp-table th:nth-child(7) {
+/* The scoreline: A's name and wins, the bar, B's wins and name */
+.exp-table .exp-a {
+  text-align: right;
+}
+
+.exp-table .exp-b-wins {
   text-align: left;
 }
 
-.exp-share {
-  display: flex;
-  align-items: center;
-  gap: 8px;
+.exp-table .exp-ahead {
+  color: var(--wood-light);
 }
 
-.exp-share-num {
-  min-width: 3.2em;
-  text-align: right;
-  color: var(--text-dim);
+.exp-bar-cell {
+  width: 1%;
 }
 
 .exp-bar {
+  display: block;
   appearance: none;
   -webkit-appearance: none;
-  flex-shrink: 0;
   width: 96px;
   height: 12px;
   border: 2px solid var(--ink);
-  background: var(--bar-bg);
+  background: var(--text-faint);
 }
 
 .exp-bar::-webkit-progress-bar {
-  background: var(--bar-bg);
+  background: var(--text-faint);
 }
 
 .exp-bar::-webkit-progress-value {
@@ -1082,6 +1085,11 @@ select {
 
 .exp-bar::-moz-progress-bar {
   background: var(--wood-light);
+}
+
+.exp-note {
+  margin-top: 6px;
+  color: var(--text-faint);
 }
 
 .exp-list {

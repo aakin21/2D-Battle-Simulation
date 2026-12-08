@@ -18,7 +18,9 @@ interface Row {
   lost: number;
   drawn: number;
   planned: number;
-  margin: string | null;
+  // The first side's points minus the second's, averaged over the maps, and the 95% interval's
+  // ends (null until the experiment is complete)
+  margin: [number, number, number] | null;
 }
 
 interface Experiment {
@@ -47,13 +49,13 @@ const EXPERIMENTS: Experiment[] = [
     setup:
       'One LLM (Claude Sonnet) alone, with Jev and with Snap: each against the rules and against each other, and Sonnet against itself as the measure of noise. 12 maps, each played from both sides: 24 matches per pairing.',
     rows: [
-      row('Sonnet', 'Rules', 22, 2, 0, 24, '+332 [220, 454]'),
-      row('Sonnet + Jev', 'Rules', 21, 3, 0, 24, '+417 [310, 517]'),
-      row('Sonnet + Snap', 'Rules', 21, 3, 0, 24, '+389 [284, 469]'),
-      row('Sonnet + Jev', 'Sonnet', 9, 14, 1, 24, '+2 [−53, 56]'),
-      row('Sonnet + Snap', 'Sonnet', 15, 9, 0, 24, '+64 [−24, 139]'),
-      row('Sonnet + Jev', 'Sonnet + Snap', 14, 10, 0, 24, '+34 [−52, 134]'),
-      row('Sonnet', 'Sonnet', 8, 16, 0, 24, '−81 [−159, −8]'),
+      row('Sonnet', 'Rules', 22, 2, 0, 24, [332, 220, 454]),
+      row('Sonnet + Jev', 'Rules', 21, 3, 0, 24, [417, 310, 517]),
+      row('Sonnet + Snap', 'Rules', 21, 3, 0, 24, [389, 284, 469]),
+      row('Sonnet + Jev', 'Sonnet', 9, 14, 1, 24, [2, -53, 56]),
+      row('Sonnet + Snap', 'Sonnet', 15, 9, 0, 24, [64, -24, 139]),
+      row('Sonnet + Jev', 'Sonnet + Snap', 14, 10, 0, 24, [34, -52, 134]),
+      row('Sonnet', 'Sonnet (the same model)', 8, 16, 0, 24, [-81, -159, -8]),
     ],
     findings: [
       'The LLM beats the rules clearly: 21 or 22 of 24 matches in every form, also on the maps where the rules on its side lose to the rules on the other.',
@@ -126,6 +128,10 @@ const EXPERIMENTS: Experiment[] = [
   },
 ];
 
+// Under a table with the point difference: what the two last columns are
+const MARGIN_NOTE =
+  'Average point difference: side A’s points at the end of a match minus side B’s, averaged over the 12 maps. A positive number means A led. The 95% interval is the range that average is expected to fall in on other maps; a range that includes 0 means no side is shown to be ahead.';
+
 const LIMITS: string[] = [
   '24 matches per pairing show large differences only. An LLM against itself gave 8 to 16.',
   'The decision models were measured in Experiment 1 only: with them a match sends about a million tokens per side to a paid service, so the later experiments run without them.',
@@ -140,7 +146,7 @@ function row(
   lost: number,
   drawn: number,
   planned: number,
-  margin: string | null
+  margin: [number, number, number] | null
 ): Row {
   return { subject, opponent, won, lost, drawn, planned, margin };
 }
@@ -162,7 +168,18 @@ function list(items: string[]): HTMLUListElement {
   return ul;
 }
 
-// The results of an experiment: a row per pairing, the first-named commander's wins as a bar
+// A whole number with its sign, the minus as a real minus sign
+function signed(n: number): string {
+  return n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0';
+}
+
+// A whole number, the minus as a real minus sign
+function plain(n: number): string {
+  return n < 0 ? `−${-n}` : String(n);
+}
+
+// The results of an experiment: a row per pairing as a scoreline, side A's wins, the share of the
+// matches each side won as a bar, side B's wins
 function table(exp: Experiment): HTMLTableElement {
   const t = el('table', 'exp-table');
   const withMargin = exp.rows.some((r) => r.margin !== null);
@@ -170,35 +187,56 @@ function table(exp: Experiment): HTMLTableElement {
   const head = el('tr');
   thead.appendChild(head);
   t.appendChild(thead);
-  const heads = ['Commander', 'Against', 'Won', 'Lost', 'Drawn', 'Matches', 'Share won'];
-  if (withMargin) heads.push('Lead in points [95% interval]');
-  for (const h of heads) head.appendChild(el('th', '', h));
+  const heads: [string, string][] = [
+    ['Side A', 'exp-a'],
+    ['A won', 'exp-num'],
+    ['', ''],
+    ['B won', 'exp-num exp-b-wins'],
+    ['Side B', ''],
+    ['Draws', 'exp-num'],
+    ['Matches', 'exp-num'],
+  ];
+  if (withMargin) heads.push(['Average points, A − B', 'exp-num'], ['95% interval', 'exp-num']);
+  for (const [h, cls] of heads) head.appendChild(el('th', cls, h));
   const body = el('tbody');
   t.appendChild(body);
   for (const r of exp.rows) {
     const played = r.won + r.lost + r.drawn;
     const tr = el('tr');
     body.appendChild(tr);
-    tr.appendChild(el('td', 'exp-name', r.subject));
-    tr.appendChild(el('td', 'exp-name', r.opponent));
-    tr.appendChild(el('td', 'exp-num', String(r.won)));
-    tr.appendChild(el('td', 'exp-num', String(r.lost)));
-    tr.appendChild(el('td', 'exp-num', String(r.drawn)));
+    tr.appendChild(el('td', 'exp-name exp-a', r.subject));
     tr.appendChild(
-      el('td', 'exp-num', played === r.planned ? `${played}` : `${played} of ${r.planned}`)
+      el('td', `exp-num exp-wins-a${r.won > r.lost ? ' exp-ahead' : ''}`, String(r.won))
     );
     const share = played > 0 ? Math.round((100 * r.won) / played) : 0;
-    const cell = el('div', 'exp-share');
     const bar = el('progress', 'exp-bar');
     bar.max = 100;
     bar.value = share;
-    bar.setAttribute('aria-label', `${r.subject} won ${share}% against ${r.opponent}`);
-    cell.appendChild(bar);
-    cell.appendChild(el('span', 'exp-share-num', `${share}%`));
-    const shareCell = el('td');
-    shareCell.appendChild(cell);
-    tr.appendChild(shareCell);
-    if (withMargin) tr.appendChild(el('td', 'exp-num', r.margin ?? '–'));
+    bar.setAttribute(
+      'aria-label',
+      `${r.subject} won ${r.won}, ${r.opponent} won ${r.lost} of ${played} matches`
+    );
+    const barCell = el('td', 'exp-bar-cell');
+    barCell.appendChild(bar);
+    tr.appendChild(barCell);
+    tr.appendChild(
+      el('td', `exp-num exp-wins-b exp-b-wins${r.lost > r.won ? ' exp-ahead' : ''}`, String(r.lost))
+    );
+    tr.appendChild(el('td', 'exp-name', r.opponent));
+    tr.appendChild(el('td', 'exp-num exp-draws', String(r.drawn)));
+    tr.appendChild(
+      el(
+        'td',
+        'exp-num exp-matches',
+        played === r.planned ? `${played}` : `${played} of ${r.planned}`
+      )
+    );
+    if (withMargin) {
+      tr.appendChild(el('td', 'exp-num', r.margin ? signed(r.margin[0]) : '–'));
+      tr.appendChild(
+        el('td', 'exp-num', r.margin ? `[${plain(r.margin[1])}, ${plain(r.margin[2])}]` : '–')
+      );
+    }
   }
   return t;
 }
@@ -219,6 +257,7 @@ function card(exp: Experiment): HTMLElement {
     const wrap = el('div', 'exp-table-wrap');
     wrap.appendChild(table(exp));
     c.appendChild(wrap);
+    if (exp.rows.some((r) => r.margin !== null)) c.appendChild(el('p', 'exp-note', MARGIN_NOTE));
   }
   if (exp.findings.length > 0) c.appendChild(list(exp.findings));
   return c;
