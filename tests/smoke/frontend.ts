@@ -542,6 +542,15 @@ const scenarios: Record<string, () => Promise<void>> = {
     await p.realClick('#title-experiments');
     const x1 = await p.js(`({ screen: ${screen}, focus: ${focusedId}, cards: document.querySelectorAll('#experiments-body .exp-card').length, status: [...document.querySelectorAll('#experiments-body .exp-card[data-status]')].map((c) => c.dataset.status).join(), rows: document.querySelectorAll('#experiments-body .exp-table tbody tr').length, select: getComputedStyle(document.querySelector('#experiments-body .exp-table td')).userSelect, bad: [...document.querySelectorAll('#experiments-body .exp-table tbody tr')].filter((r) => { const n = ['a', 'b'].map((k) => parseInt(r.querySelector('.exp-wins-' + k).textContent)); return n[0] + n[1] + parseInt(r.querySelector('.exp-draws').textContent) !== parseInt(r.querySelector('.exp-matches').textContent); }).length })`);
     check('X1 Experiments: its screen, focus on Back, a card per experiment with its status, every row adds up to its matches, its text can be selected', x1.screen === 'experiments' && x1.focus === 'experiments-back' && x1.cards >= 4 && x1.status.startsWith('done') && x1.rows >= 7 && x1.bad === 0 && x1.select === 'text', x1);
+    // A real double click on a cell selects its word (the menus' text cannot be selected)
+    const cellAt = await p.js(`(() => { const el = document.querySelector('#experiments-body .exp-table td.exp-name'); el.scrollIntoView({ block: 'center' }); const r = el.getBoundingClientRect(); return { x: r.right - 12, y: r.top + r.height / 2 }; })()`);
+    for (const n of [1, 2]) {
+      await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: cellAt.x, y: cellAt.y, button: 'left', clickCount: n }, p.sid);
+      await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: cellAt.x, y: cellAt.y, button: 'left', clickCount: n }, p.sid);
+    }
+    const picked = await p.js(`String(getSelection())`);
+    check('X1b a double click on a table cell selects its text', picked.trim().length > 0, picked);
+    await p.js(`getSelection().removeAllRanges()`);
     for (const [w, h] of [[1024, 768], [1440, 900], [560, 720]]) { await p.size(w, h); await p.shot(`09-experiments-${w}`); const out = (await p.js(SIDEWAYS_ALL)).filter((e: string) => !e.startsWith('in-table ')); const boxed = await p.js(`[...document.querySelectorAll('.exp-table-wrap')].every((b) => b.getBoundingClientRect().right <= innerWidth + 1)`); check(`X2 Experiments at ${w} px: nothing sticks out sideways (a table wider than the window scrolls in its own box)`, out.length === 0 && boxed, out); }
     await p.size(1024, 768);
     await p.key('Escape');
