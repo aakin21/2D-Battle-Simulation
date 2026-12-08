@@ -130,7 +130,7 @@ relative path (`out`, a saved map) is taken from the plan file's folder.
 |---|---|
 | `name` | The plan's name; the default results folder is `experiments/results/<name>` |
 | `aiServer` | Where the AI endpoints are, on this computer only: `http://127.0.0.1:5173` (default) for `npm run dev`, or the AI bridge's address (LLM only). `--ai-server` overrides it |
-| `conditions` | A list of `{ name, subject, opponent, timing? }`; a side is `{ commander: "rules" \| "llm" \| "llm+jev" \| "llm+snap", model }` with the menu's model ids (`sonnet`, `openrouter:<id>`, `local:<name>`, ...). The subject is the side under study |
+| `conditions` | A list of `{ name, subject, opponent, timing? }`; a side is `{ commander: "rules" \| "llm" \| "llm+jev" \| "llm+snap" \| "trained", model }` with the menu's model ids (`sonnet`, `openrouter:<id>`, `local:<name>`, ...). `trained` is the trained commander (D66): it runs in the match and asks no AI server; its `model` is optional, a model file from the repository's folder (default `public/models/<objective>.model`; there is one for control and base), and the match log's `experiment.trained` keeps the file's hash and every decision (`plans/trained-vs-rules.json`). The subject is the side under study |
 | `objectives` | `["control", "elimination", "base"]`, any of them |
 | `maps` | `"random"` (made from each match's seed), `"fixed"`, or `{ "saved": "<file>" }`: a file with the text "Save this map" stores (it begins `v1;150;`), or the browser's saved maps (`localStorage.sim_maps`, e.g. copied from the console with `copy(localStorage.sim_maps)`) with `"name"` |
 | `soldiers` | Soldiers per side (default 150); 3 heroes per side as in the menu |

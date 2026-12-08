@@ -1,0 +1,32 @@
+{
+  "$comment": "The trained commander (D66) against the AI commanders: Opus alone and Opus with SubQ Snap; control on random maps (the model was trained on random maps, and the fixed map favours East, P11), 3 seeds, sides swapped, paused AI timing (the trained commander answers within the step, so only the AI side is waited for). Needs the AI server (npm run dev). Estimates are the pilot's for Sonnet: Opus costs more.",
+  "name": "trained-vs-ai",
+  "aiServer": "http://127.0.0.1:5173",
+  "conditions": [
+    {
+      "name": "trained vs opus",
+      "subject": { "commander": "trained" },
+      "opponent": { "commander": "llm", "model": "opus" }
+    },
+    {
+      "name": "trained vs opus+snap",
+      "subject": { "commander": "trained" },
+      "opponent": { "commander": "llm+snap", "model": "opus" }
+    }
+  ],
+  "objectives": ["control"],
+  "maps": ["random"],
+  "soldiers": 150,
+  "timing": "paused",
+  "seeds": { "count": 3, "base": 7000 },
+  "swapSides": true,
+  "parallel": 1,
+  "spendCapUsd": 25,
+  "out": "../results/trained-vs-ai",
+  "estimates": {
+    "llmRequestUsd": 0.0435,
+    "tacticalRequestUsd": 0.00001,
+    "llmAnswerSeconds": 4,
+    "tacticalAnswerSeconds": 0.55
+  }
+}
