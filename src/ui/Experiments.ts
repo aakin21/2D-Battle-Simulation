@@ -110,6 +110,20 @@ const EXPERIMENTS: Experiment[] = [
     rows: [],
     findings: [],
   },
+  {
+    title: 'Beside the thesis: a trained commander',
+    status: 'planned',
+    progress: 'trained, not yet compared',
+    question:
+      'Can a small model trained on this game alone take the place of both the LLM and the decision model?',
+    setup:
+      'Two small networks of about 790,000 numbers together (the file is 3 MB and runs in the page): a planner after every report and a tactician every 4 seconds. Trained by reinforcement learning against the rules only, on one computer: 8,436 matches for Control (100 minutes), 16,120 for Base (169 minutes). Match setup offers it as Trained.',
+    rows: [],
+    findings: [
+      'It won 99% of its last 200 training matches against the rules in Control. It has never played an LLM or itself, so nothing is claimed about those yet.',
+      'An exploration outside the thesis’s scope: nothing in the experiments above depends on it.',
+    ],
+  },
 ];
 
 const LIMITS: string[] = [
