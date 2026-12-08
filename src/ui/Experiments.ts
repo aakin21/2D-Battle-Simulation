@@ -61,26 +61,27 @@ const EXPERIMENTS: Experiment[] = [
       'The LLM beats the rules clearly: 21 or 22 of 24 matches in every form, also on the maps where the rules on its side lose to the rules on the other.',
       'What the decision models add could not be measured: against the same opponent the three forms are within each other’s intervals.',
       'Sonnet against itself ended 8 to 16. A difference of that size between two pairings is therefore noise at 24 matches.',
+      'Checked on twelve more maps (17 of 24 matches played so far): Sonnet against itself stands at 8 to 9 there, 16 to 25 over all 41 matches.',
       'No request failed in 192 matches. The LLM answered in about 3.3 s, Jev in 0.26 s, Snap in 0.38 s (median).',
     ],
   },
   {
     title: 'Experiment 2: the LLM models',
     status: 'running',
-    progress: '104 of 120 matches',
+    progress: '114 of 120 matches',
     question: 'Does a larger LLM command better than a smaller one?',
     setup:
       'Claude Haiku, Sonnet and Opus without a decision model: Haiku and Opus against the rules (Sonnet’s matches are Experiment 1’s), and the three against each other. The same 12 maps, both sides.',
     rows: [
       row('Haiku', 'Rules', 22, 2, 0, 24, null),
-      row('Opus', 'Rules', 23, 0, 0, 24, null),
-      row('Haiku', 'Sonnet', 11, 9, 0, 24, null),
-      row('Sonnet', 'Opus', 2, 17, 0, 24, null),
-      row('Haiku', 'Opus', 4, 14, 0, 24, null),
+      row('Opus', 'Rules', 24, 0, 0, 24, null),
+      row('Haiku', 'Sonnet', 12, 10, 0, 24, null),
+      row('Sonnet', 'Opus', 2, 20, 0, 24, null),
+      row('Haiku', 'Opus', 4, 18, 0, 24, null),
     ],
     findings: [
       'So far: Opus wins most of its matches against both smaller models and has not lost to the rules. Haiku and Sonnet are level.',
-      'The intervals follow when the last 16 matches are played.',
+      'The intervals follow when the last 6 matches are played.',
     ],
   },
   {
