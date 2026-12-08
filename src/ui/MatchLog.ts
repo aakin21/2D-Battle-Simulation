@@ -2,6 +2,7 @@ import { StateManager } from '../state/StateManager';
 import type { MatchResult } from '../engine/SimulationEngine';
 import type { JevController } from '../ai/JevController';
 import type { LlmController } from '../ai/LlmController';
+import type { TrainedController } from '../ai/trained/TrainedController';
 import type { AiExchange } from '../ai/Exchange';
 import { BehaviorState, Faction, SimConfig, UnitType } from '../types/types';
 import { wholePoints } from '../engine/Objectives';
@@ -15,6 +16,7 @@ import { downloadFile, matchFileName } from './download';
 export interface AiSide {
   jev?: JevController;
   llm?: LlmController;
+  trained?: TrainedController; // D66: in the place of both layers
 }
 
 export type AiSides = Record<'west' | 'east', AiSide>;

@@ -14,10 +14,12 @@ log (`src/ui/MatchLog.ts`) with a block saying how to repeat it.
 | `analyse.ts` | The analysis of a results folder: `report.md` and CSV files |
 | `plan.ts` | The plan's schema (every field documented), its check and its expansion into matches |
 | `results.ts` | Reading and writing a results folder, the summary row, the outcome hash |
-| `stats.ts` | Mean, SD, median, p90, the Wilson and Newcombe intervals |
+| `stats.ts` | Mean, SD, median, p90, the Wilson and Newcombe intervals, a seeded bootstrap interval for a mean |
 | `node.ts` | Node's own `localStorage` switched off before any browser module loads |
 | `plan.example.json` | A plan with every field |
-| `plans/pilot.json` | The first pilot (below) |
+| `plans/pilot.json` | The first pilot (below); on the fixed map, which favours East (P11): kept for the trial of 2026-11-22 |
+| `plans/balance.json` | Do random maps favour a side? Rules against rules on 200 random maps ; no AI, no cost: the base for choosing an experiment's seeds |
+| `plans/experiment-1-layers.json` | Experiment 1: Sonnet alone, with Jev and with Snap, each against the rules and against each other, Sonnet against itself as the measure of noise; control, paused timing, six seeds chosen by stratum from `balance.json`'s result (96 matches, 84 with an LLM; about 4 hours) |
 
 Built with esbuild into `dist-experiments/` (as the AI bridge is built), checked by `npm run
 typecheck`, `npm run lint` and `npm run format:check`. No new dependency. Results go to
@@ -128,7 +130,7 @@ relative path (`out`, a saved map) is taken from the plan file's folder.
 |---|---|
 | `name` | The plan's name; the default results folder is `experiments/results/<name>` |
 | `aiServer` | Where the AI endpoints are, on this computer only: `http://127.0.0.1:5173` (default) for `npm run dev`, or the AI bridge's address (LLM only). `--ai-server` overrides it |
-| `conditions` | A list of `{ name, subject, opponent, timing? }`; a side is `{ commander: "rules" \| "llm" \| "llm+jev" \| "llm+snap", model }` with the menu's model ids (`sonnet`, `openrouter:<id>`, `local:<name>`, ...). The subject is the side under study |
+| `conditions` | A list of `{ name, subject, opponent, timing? }`; a side is `{ commander: "rules" \| "llm" \| "llm+jev" \| "llm+snap" \| "trained", model }` with the menu's model ids (`sonnet`, `openrouter:<id>`, `local:<name>`, ...). `trained` is the trained commander (D66): it runs in the match and asks no AI server; its `model` is optional, a model file from the repository's folder (default `public/models/<objective>.model`; there is one for control and base), and the match log's `experiment.trained` keeps the file's hash and every decision (`plans/trained-vs-rules.json`). The subject is the side under study |
 | `objectives` | `["control", "elimination", "base"]`, any of them |
 | `maps` | `"random"` (made from each match's seed), `"fixed"`, or `{ "saved": "<file>" }`: a file with the text "Save this map" stores (it begins `v1;150;`), or the browser's saved maps (`localStorage.sim_maps`, e.g. copied from the console with `copy(localStorage.sim_maps)`) with `"name"` |
 | `soldiers` | Soldiers per side (default 150); 3 heroes per side as in the menu |
@@ -256,8 +258,13 @@ not (an answer's time decides when it is applied).
 
 - `conditions.csv` (and `cells.csv` per objective and map): matches, decided, wins / losses /
   draws of the subject, its win rate (wins over matches with a result; draws not won) with a 95%
-  Wilson interval, not finished, errors, matches with a stopped layer, soldiers and heroes lost per
-  side (mean, SD), match length (mean, SD, min, max).
+  Wilson interval (it counts every match as independent), not finished, errors, matches with a
+  stopped layer, soldiers and heroes lost per side (mean, SD), match length (mean, SD, min, max).
+  Over seeds: the score (a win 1, a draw 0.5, a loss 0) and the margin (the subject's lead by the
+  objective's own measure: control points, the bases' HP in percent points, the armies' HP left in
+  elimination; none for a condition with several objectives), each averaged per seed and then over
+  the seeds, with a 95% percentile bootstrap interval over the seeds (10,000 draws from a seeded
+  generator, so the numbers repeat). A seed's two mirrored matches are one unit there.
 - `sides.csv`: West wins, East wins, draws, West's share of the decisive battles with its interval:
   does a side win more with identical setups? A mirrored pair that is one battle (below) counts once.
 - `pairs.csv`: the mirrored pairs (same condition, objective, map, seed): subject won both, lost
@@ -266,10 +273,21 @@ not (an answer's time decides when it is applied).
   rules vs rules always does (the same commander on both sides and nothing random but the seed). Such
   a condition's win rate is 50% by construction; its side balance is what it measures.
 - `layers.csv`: per condition and role: requests, failed, skipped, stopped, answer times pooled over
-  every answer (mean, median, p90, max), game latency, tokens, cost in all and per match.
+  every answer (mean, median, p90, max), game latency, tokens, cost in all and per match. For an
+  LLM also what its answers gave: answers with no usable order (an unreadable reply is one; the
+  layer goes on and it is not among the failed requests), orders applied, entries refused.
 - `comparisons.csv`: conditions with the same opponent (e.g. Sonnet vs rules and Sonnet + Jev vs
-  rules): the difference of win rates with Newcombe's hybrid score interval. It treats them as
-  independent samples; they share seeds and maps, which it does not use.
+  rules): the difference of win rates with Newcombe's hybrid score interval, which treats them as
+  independent samples; and the paired difference of the score and of the margin: per seed and side
+  both conditions played (the same map and start), averaged per seed, with a bootstrap interval
+  over those seeds. With rules vs rules in the plan, a condition's paired margin difference against
+  it is "against what the rules did on that seed and side".
+- `baseline.csv` and `by_baseline.csv` (control matches, when the folder has rules against rules):
+  per seed, West's margin with the rules on both sides, which is how far that map and start favour
+  a side before any AI plays, and the seed's stratum (balanced below 100 points, lopsided above 300,
+  medium between); and each condition's matches by where the rules stood on the subject's side of
+  that seed (behind, even, ahead), with the subject's gain over the rules there. Seeds for an
+  experiment are chosen from these strata before any AI match is played.
 - `missing.csv`: the planned matches with no file, so every pairing can be checked for both side
   assignments and every seed.
 
@@ -293,12 +311,13 @@ No plotting library; no new dependency.
     provider's session tool (R13, R21).
   - Reported costs are the services' estimates (the Agent SDK's at API prices), not a bill.
   - A match whose layer stopped is a different condition from then on: count and report it.
-  - The interval of `comparisons.csv` ignores the pairing by seed; the seeds and maps played are a
-    sample of the possible battles, not all of them.
+  - The seeds and maps played are a sample of the possible battles, not all of them. The battle is
+    chaotic (R19), so pairing by seed removes the map and the start, not the luck of the fight. With
+    few seeds only large differences show: at 24 matches a win rate's interval is about ±19 points.
   - One machine, one code version per match (recorded): results from different code versions are not
     one sample.
 
 ## Tests
 
-`tests/smoke/experiment.ts` (outside the repository, CASES 36) plays plans against a fake AI server
+`tests/smoke/experiment.ts` (CASES 36) plays plans against a fake AI server
 on 127.0.0.1 only; no real AI service is called. Run it with `./run-all.sh only experiment`.

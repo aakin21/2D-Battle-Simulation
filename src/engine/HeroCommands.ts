@@ -87,6 +87,27 @@ export class HeroCommands {
     // runs, is a repeat like any other
     const running = runningCommand(hero, hero.command);
     const next = runningCommand(hero, command);
+    // The LLM restating its order while the hero carries that very order out on the tactical
+    // layer's way (its way around the enemies to the same point, or one stray group collected
+    // before going on with it, D60) is no new decision: the hero stays on that way, and the order
+    // takes the commander's latest reason and fallback. Before, the restatement (every report)
+    // put the hero back on the direct way until the tactical layer's next answer (CASES 23.2).
+    if (
+      source === 'llm' &&
+      command &&
+      hero.command &&
+      hero.commandSource === 'jev' &&
+      hero.lastLlmCommand &&
+      sameCommand(hero.lastLlmCommand, command) &&
+      carriesOut(hero.command, hero.lastLlmCommand)
+    ) {
+      hero.lastLlmCommand = {
+        ...hero.lastLlmCommand,
+        reason: command.reason,
+        fallback: command.fallback,
+      };
+      return;
+    }
     // A retreat repeated once the hero has reached its point falls back further, from the enemies
     // near it now (D39); repeated on the way, while the survival reflex is moving the hero away,
     // or where it cannot fall back any further (no enemy, the map edge), it changes nothing like
@@ -335,6 +356,21 @@ export function sameCommand(a: HeroCommand, b: HeroCommand): boolean {
   if (a.type === 'regroupOne' && b.type === 'regroupOne')
     return Math.hypot(a.at.x - b.at.x, a.at.y - b.at.y) <= REGROUP_ONE_TILES;
   return true;
+}
+
+// A tactical order that is the commander's own order done another way (D60): a move to the same
+// point by via points of the tactical layer's (the way around enemies), or one stray group
+// collected first (regroupOne goes on with the commander's order by itself)
+function carriesOut(running: HeroCommand, order: HeroCommand): boolean {
+  if (running.type === 'regroupOne') return true;
+  return (
+    running.type === 'move' &&
+    order.type === 'move' &&
+    (running.via?.length ?? 0) > 0 &&
+    running.target.x === order.target.x &&
+    running.target.y === order.target.y &&
+    !sameCommand(running, order)
+  );
 }
 
 function finitePoint(command: HeroCommand): boolean {

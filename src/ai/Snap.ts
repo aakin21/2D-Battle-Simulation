@@ -5,7 +5,10 @@
 // a question's instructions are one text. Also used by the shadow comparison script that
 // resends logged Jev requests to Snap (tests/smoke/tools/shadow-snap.ts, outside the repository).
 
-const SNAP_MODEL = 'subq-snap-preview';
+// A versioned id, not the alias subq-snap-latest: the alias moves to each new version (as D44
+// pins the LLMs). subq-snap-preview, used until 2026-12-05, was shut down on 2026-11-11 (SubQ's
+// model list, read 2026-12-05); 1.3 has not been asked by this code against the real service yet.
+const SNAP_MODEL = 'subq-snap-1.3';
 export const SNAP_MAX_QUESTIONS = 16; // per request (Snap's API reference)
 
 interface JevQuestion {

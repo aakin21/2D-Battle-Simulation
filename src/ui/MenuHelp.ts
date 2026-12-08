@@ -49,6 +49,8 @@ function commanderText(val: string, west: boolean): string {
       return tactical('Jev');
     case 'snap+llm':
       return tactical('SubQ Snap');
+    case 'trained':
+      return `A commander trained by reinforcement learning, by playing against the rule heroes. It plans for its heroes every ${LLM_INTERVAL_SEC} s and adjusts each hero's order every ${JEV_INTERVAL_SEC} s, in this page: no AI server is asked.`;
     default:
       return '';
   }

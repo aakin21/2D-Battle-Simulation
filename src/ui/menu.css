@@ -4,8 +4,8 @@
 
    State hooks for styles and motion (set by the code):
    - body.front-open: the front end covers the page (the HUD is hidden)
-   - body[data-screen="title|setup|sandbox|pause|run"]: what is on screen
-   - #main-menu[data-screen="title|setup|sandbox"], [data-attract="running|paused|still|off"],
+   - body[data-screen="title|setup|sandbox|experiments|pause|run"]: what is on screen
+   - #main-menu[data-screen="title|setup|sandbox|experiments"], [data-attract="running|paused|still|off"],
      .fade-in while it opens over a run; .screen.enter while a screen comes in
    - #title-screen[data-replays="none|one|many"], [data-run-behind="battle|replay"]
    - #connections[data-server="own|none"][data-own="card|line|none"] (the bridge's card, its one
@@ -19,7 +19,8 @@
    - #map-preview-box[data-state="shown|none"][data-objective="elimination|control|base"], .changed
      when what it shows has just changed (Match setup's map preview, MapPreview.ts)
    - #sandbox-screen[data-tab="classic|custom|stress"]
-   - #pause-menu[data-run="battle|replay"] */
+   - #pause-menu[data-run="battle|replay"]
+   - .exp-card[data-status="done|running|planned"] (the Experiments screen, Experiments.ts) */
 
 /* ---------- Front end ---------- */
 
@@ -56,7 +57,8 @@ body.front-open #app {
 }
 
 .front[data-screen='setup'] .front-shade,
-.front[data-screen='sandbox'] .front-shade {
+.front[data-screen='sandbox'] .front-shade,
+.front[data-screen='experiments'] .front-shade {
   background: rgba(14, 12, 9, 0.86);
 }
 
@@ -932,6 +934,177 @@ select {
 
 .dd-item.selected.active {
   background: var(--wood-mid);
+}
+
+/* ---------- Experiments ---------- */
+
+/* A column of cards: how a match is measured, a card per experiment, what the numbers cannot say */
+.experiments-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.exp-card {
+  width: min(980px, 100%);
+  line-height: 1.35;
+}
+
+.exp-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+
+.exp-status {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.exp-status-label {
+  padding: 0 8px 2px;
+  border: 2px solid var(--ink);
+  background: var(--well-dark);
+  color: var(--text-dim);
+}
+
+.exp-card[data-status='done'] .exp-status-label {
+  background: var(--hp);
+  color: var(--ink);
+}
+
+.exp-card[data-status='running'] .exp-status-label {
+  background: var(--courage);
+  color: var(--ink);
+}
+
+.exp-status-progress {
+  color: var(--text-dim);
+}
+
+.exp-question {
+  margin-top: 8px;
+  color: var(--text);
+}
+
+.exp-setup {
+  margin-top: 4px;
+  color: var(--text-dim);
+}
+
+.exp-card[data-status='planned'] .exp-question {
+  color: var(--text-dim);
+}
+
+/* A wide table scrolls in its own box, never the screen sideways */
+.exp-table-wrap {
+  margin-top: 10px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--wood-dark) var(--well-dark);
+}
+
+.exp-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.exp-table .exp-num,
+.exp-share-num {
+  white-space: nowrap;
+}
+
+@media (min-width: 761px) {
+  .exp-table .exp-name {
+    white-space: nowrap;
+  }
+}
+
+.exp-table th {
+  padding: 2px 8px 4px;
+  font-weight: normal;
+  text-align: left;
+  vertical-align: bottom;
+  line-height: 1.1;
+  color: var(--text-faint);
+  border-bottom: 2px solid var(--wood-dark);
+}
+
+.exp-table td {
+  padding: 3px 8px;
+  border-bottom: 2px solid var(--well-dark);
+}
+
+.exp-table th:nth-child(n + 3),
+.exp-table .exp-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.exp-table th:nth-child(7) {
+  text-align: left;
+}
+
+.exp-share {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.exp-share-num {
+  min-width: 3.2em;
+  text-align: right;
+  color: var(--text-dim);
+}
+
+.exp-bar {
+  appearance: none;
+  -webkit-appearance: none;
+  flex-shrink: 0;
+  width: 96px;
+  height: 12px;
+  border: 2px solid var(--ink);
+  background: var(--bar-bg);
+}
+
+.exp-bar::-webkit-progress-bar {
+  background: var(--bar-bg);
+}
+
+.exp-bar::-webkit-progress-value {
+  background: var(--wood-light);
+}
+
+.exp-bar::-moz-progress-bar {
+  background: var(--wood-light);
+}
+
+.exp-list {
+  margin-top: 8px;
+  padding-left: 20px;
+  color: var(--text-dim);
+}
+
+.exp-list li + li {
+  margin-top: 3px;
+}
+
+/* A narrow window: the share as a number only, less room between the columns */
+@media (max-width: 760px) {
+  .exp-bar {
+    display: none;
+  }
+
+  .exp-table th,
+  .exp-table td {
+    padding-left: 4px;
+    padding-right: 4px;
+  }
 }
 
 /* ---------- Sandbox ---------- */

@@ -106,6 +106,6 @@ The page reads `Retry-After`, `retry-after-ms`, `x-tactical-quota` and `x-tactic
 | `src/cloudflare-workers.d.ts` | The part of `cloudflare:workers` used (no `@cloudflare/workers-types` needed) |
 | `wrangler.jsonc` | Name, entry, vars, the Durable Object binding; no secrets |
 
-Typecheck, lint and format are part of the repository's `npm run typecheck`, `npm run lint`, `npm run format:check` (`proxy/tsconfig.json`: Workers APIs, no Node types). The tests are outside the repository, `../tests/smoke/tacticalproxy.ts` (`./run-all.sh only tacticalproxy`): the handler in Node against fake services on 127.0.0.1 and a fake Durable Object storage; the real services are never called.
+Typecheck, lint and format are part of the repository's `npm run typecheck`, `npm run lint`, `npm run format:check` (`proxy/tsconfig.json`: Workers APIs, no Node types). The tests are `tests/smoke/tacticalproxy.ts` (`./run-all.sh only tacticalproxy`): the handler in Node against fake services on 127.0.0.1 and a fake Durable Object storage; the real services are never called.
 
 Not verified on Cloudflare: everything above runs only in Node with fakes. Not tried: a real deploy, the `exports` entry, Durable Object RPC and alarms on the real runtime, the CPU time per request, the real `CF-Connecting-IP`, the real TypeSafe and SubQ answers through the proxy.

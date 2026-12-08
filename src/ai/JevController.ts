@@ -20,7 +20,7 @@ import { JEV_MAX_REQUEST_SIZE, JEV_TIMEOUT_MS } from './Limits';
 import { TACTICAL_NAME, type TacticalModel } from './Models';
 import { SNAP_MAX_QUESTIONS, toSnapRequest } from './Snap';
 import { threatCosts } from './Detour';
-import { heroQuestions, jevOptions, type JevOption } from './JevQuestions';
+import { heroQuestions, jevOptions, turned, type JevOption } from './JevQuestions';
 import {
   enemyGroupsOf,
   heroGroups,
@@ -42,6 +42,8 @@ export interface JevDecision {
   choice: string;
   confidence: number;
   applied: boolean; // false when confidence was below the threshold, or the answer was stale
+  position?: number; // where the chosen option stood in the list sent (1 = first) and
+  options?: number; // how many options the list had: the order turns with every request
   stale?: boolean; // the LLM gave the hero a new order while the request was open: not applied
   latencyMs: number;
   surrounded?: number;
@@ -83,6 +85,8 @@ export class JevController extends AiLayer {
   readonly decisions: JevDecision[] = [];
   private lastForce = new Map<number, number>(); // force ratio per hero at the previous request
   private lastChoice = new Map<number, string>();
+  // Requests built so far: each one turns the heroes' option lists one place further
+  private asked = 0;
   private assessments = new Map<number, Omit<JevAssessment, 'recentDecisions'>>();
   // Where every hero was at the previous request, to tell how enemy heroes move
   private lastPositions: { time: number; at: Map<string, Position> } | undefined;
@@ -174,7 +178,11 @@ export class JevController extends AiLayer {
     for (const hero of heroes) {
       const key = `hero${hero.heroIndex}`;
       llmOrders.set(hero.heroIndex, { command: hero.lastLlmCommand, time: hero.lastLlmTime });
-      const opts = this.optionsFor(hero, strays, threats);
+      // Decision models lean toward the option that comes first (R11), and "follow the
+      // commander's order" was always first: the list starts one option later with every request
+      // (and with every hero), so over a match each option stands in each place about equally
+      // often. A count, never random: the same answers give the same match.
+      const opts = turned(this.optionsFor(hero, strays, threats), this.asked + hero.heroIndex);
       options.set(hero.heroIndex, opts);
       const force = forceOf(hero);
       forceNow.set(hero.heroIndex, force.ratio);
@@ -184,6 +192,7 @@ export class JevController extends AiLayer {
       });
       Object.assign(questions, heroQuestions(key, hero, opts));
     }
+    this.asked++;
     this.lastPositions = {
       time,
       at: new Map(this.stateManager.getHeroes().map((h) => [h.id, { ...h.position }])),
@@ -266,7 +275,8 @@ export class JevController extends AiLayer {
       this.lastForce.set(hero.heroIndex, asked.forceNow.get(hero.heroIndex) ?? Infinity);
 
       const choice = a[key];
-      const option = asked.options.get(hero.heroIndex)?.find((o) => o.key === choice?.choice);
+      const sent = asked.options.get(hero.heroIndex) ?? [];
+      const option = sent.find((o) => o.key === choice?.choice);
       // The hero may have died, or been taken over by the user, while the request was open
       if (!choice || !option || hero.hp <= 0) continue;
       if (hero.controller !== 'ai' || hero.faction !== this.faction) continue;
@@ -307,6 +317,8 @@ export class JevController extends AiLayer {
         choice: option.key,
         confidence,
         applied,
+        position: sent.indexOf(option) + 1,
+        options: sent.length,
         latencyMs,
         ...assessment,
         model,

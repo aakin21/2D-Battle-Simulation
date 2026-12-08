@@ -11,15 +11,17 @@ import { FIXED_MAP } from '../src/maps/fixedMap';
 import { isLlmModel } from '../src/ai/Models';
 import type { AITiming, Objective, TerrainDensity } from '../src/types/types';
 
-// Who commands a side: the rule layer, the LLM alone, or the LLM with a tactical layer (D38, D51)
-export type Commander = 'rules' | 'llm' | 'llm+jev' | 'llm+snap';
-export const COMMANDERS: Commander[] = ['rules', 'llm', 'llm+jev', 'llm+snap'];
+// Who commands a side: the rule layer, the LLM alone, the LLM with a tactical layer (D38, D51),
+// or the trained commander (D66: a model file that runs in the match itself, no AI server)
+export type Commander = 'rules' | 'llm' | 'llm+jev' | 'llm+snap' | 'trained';
+export const COMMANDERS: Commander[] = ['rules', 'llm', 'llm+jev', 'llm+snap', 'trained'];
 
 export interface SideSpec {
   commander: Commander;
   // The LLM, as the menu's ids (src/ai/Models.ts): "haiku", "sonnet", "opus", "openrouter:<id>",
   // "local:<name>", "codex[:<model>]", "gemini:<model>", "cli:<name>". Required for an LLM
-  // commander, refused for "rules".
+  // commander, refused for "rules". For "trained": the model file (ml/export.py), a path from
+  // the repository's folder; without one, public/models/<the match's objective>.model.
   model?: string;
 }
 
@@ -112,8 +114,14 @@ const TIMINGS: AITiming[] = ['paused', 'realtime'];
 
 export class PlanError extends Error {}
 
+// The side asks the AI server (an LLM commander); the rules and the trained commander do not
 export function usesAi(side: SideSpec): boolean {
-  return side.commander !== 'rules';
+  return side.commander !== 'rules' && side.commander !== 'trained';
+}
+
+// A trained side's model file for a match of this objective, from the repository's folder
+export function trainedModelFile(side: SideSpec, objective: Objective): string {
+  return side.model ?? `public/models/${objective}.model`;
 }
 
 // The tactical layer of a side, or null
@@ -122,7 +130,9 @@ export function tacticalOf(side: SideSpec): 'jev' | 'snap' | null {
 }
 
 export function sideText(side: SideSpec): string {
-  return side.commander === 'rules' ? 'rules' : `${side.commander}:${side.model}`;
+  if (side.commander === 'rules') return 'rules';
+  if (side.commander === 'trained') return side.model ? `trained:${side.model}` : 'trained';
+  return `${side.commander}:${side.model}`;
 }
 
 // JSON with sorted keys, so a hash does not depend on the order fields were written in
@@ -180,6 +190,18 @@ function checkSide(v: unknown, where: string): SideSpec {
   if (commander === 'rules') {
     if (v.model !== undefined) throw new PlanError(`${where}.model: the rules have no model`);
     return { commander };
+  }
+  if (commander === 'trained') {
+    if (v.model === undefined) return { commander };
+    if (
+      typeof v.model !== 'string' ||
+      !/^[\w./-]{1,200}\.model$/.test(v.model) ||
+      v.model.includes('..')
+    )
+      throw new PlanError(
+        `${where}.model: a model file from the repository's folder is needed ("public/models/control.model"), or none for the objective's own`
+      );
+    return { commander, model: v.model };
   }
   if (!isLlmModel(v.model))
     throw new PlanError(
