@@ -204,6 +204,15 @@
                   <span class="choice-desc">Classic mode, custom armies, the stress test.</span>
                 </span>
               </button>
+              <button id="title-experiments" class="choice">
+                <span class="choice-icon icon-experiments" aria-hidden="true"></span>
+                <span class="choice-text">
+                  <span class="choice-title">Experiments</span>
+                  <span class="choice-desc"
+                    >What was measured: rules, LLMs and decision models.</span
+                  >
+                </span>
+              </button>
               <div class="title-links">
                 <button id="menu-instructions" class="link-btn">Controls</button>
                 <button id="title-about" class="link-btn">About</button>
@@ -722,6 +731,27 @@
         <footer class="screen-foot">
           <button id="sandbox-back" class="btn btn-quiet foot-back" title="Back (Esc)">Back</button>
           <button id="sandbox-start" class="btn btn-primary foot-start">Start</button>
+        </footer>
+      </section>
+
+      <!-- Experiments: what the thesis measured and the results (src/ui/Experiments.ts fills it) -->
+      <section
+        id="experiments-screen"
+        class="screen form-screen"
+        aria-labelledby="experiments-title"
+        hidden
+      >
+        <header class="screen-head">
+          <h1 id="experiments-title" class="screen-title">Experiments</h1>
+          <p class="screen-sub">
+            Rules, LLMs and decision models played against each other, match by match.
+          </p>
+        </header>
+        <div id="experiments-body" class="screen-body experiments-body" tabindex="0"></div>
+        <footer class="screen-foot">
+          <button id="experiments-back" class="btn btn-quiet foot-back" title="Back (Esc)">
+            Back
+          </button>
         </footer>
       </section>
     </div>

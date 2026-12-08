@@ -7,7 +7,8 @@ import { icon } from './icons';
 // The title screen's choices: Battle (the main one: Match setup, where who commands each side is
 // chosen; the first time you against the rules), Watch a recorded battle (the replays the site
 // ships: none yet is "Coming soon", one plays at once, several open a short list; and Open a replay
-// file…, ReplayController), Sandbox; the links Controls and About. The AI connections cards are
+// file…, ReplayController), Sandbox, Experiments (the results' screen, Experiments.ts); the links Controls
+// and About. The AI connections cards are
 // Connections'. What each choice does is the front end's (TitleActions); this file wires the
 // buttons, the art and the shipped replays.
 
@@ -15,6 +16,7 @@ export interface TitleActions {
   continueRun(): void;
   battle(): void;
   sandbox(): void;
+  experiments(): void;
   controls(): void;
   watchReplay(replay: Replay): void;
 }
@@ -36,6 +38,7 @@ export class TitleScreen {
     $('menu-continue').addEventListener('click', () => actions.continueRun());
     $('title-battle').addEventListener('click', () => actions.battle());
     $('title-sandbox').addEventListener('click', () => actions.sandbox());
+    $('title-experiments').addEventListener('click', () => actions.experiments());
     $('menu-instructions').addEventListener('click', () => actions.controls());
     $('title-about').addEventListener('click', () => openDialog(this.aboutDialog));
     this.btnWatch.addEventListener('click', () => this.watch());
@@ -123,5 +126,6 @@ export class TitleScreen {
   private setArt(): void {
     document.querySelector('.icon-watch')!.innerHTML = icon('play');
     document.querySelector('.icon-continue')!.innerHTML = icon('play');
+    document.querySelector('.icon-experiments')!.innerHTML = icon('chart');
   }
 }

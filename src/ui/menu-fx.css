@@ -22,7 +22,8 @@
 }
 
 .front[data-screen='setup'] .front-shade,
-.front[data-screen='sandbox'] .front-shade {
+.front[data-screen='sandbox'] .front-shade,
+.front[data-screen='experiments'] .front-shade {
   background: rgba(14, 12, 9, 0.9);
 }
 

@@ -12,7 +12,7 @@ Browser app (TypeScript + Vite + Canvas). The main folders have their own `CLAUD
 | `src/ai/` | AI layers that command heroes: Jev or SubQ Snap (tactical, layer 2, D51) and the LLM (strategic, layer 3) |
 | `src/state/` | Battlefield data, spawning, unit lookup, saved maps |
 | `src/rendering/` | Canvas drawing, minimap, visual effects |
-| `src/ui/` | The front end (title screen over a recorded battle, Match setup, Sandbox, AI connections), pause menu, in-context hints, controls, mouse and keyboard input |
+| `src/ui/` | The front end (title screen over a recorded battle, Match setup, Sandbox, Experiments: the thesis's results, AI connections), pause menu, in-context hints, controls, mouse and keyboard input |
 | `src/types/` | Shared types and constants |
 | `src/maps/` | The fixed map (D5) |
 | `src/assets/` | Unit sprite sheets (CC0, D25) |

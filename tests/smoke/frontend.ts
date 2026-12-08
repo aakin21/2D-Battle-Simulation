@@ -358,6 +358,17 @@ const SIDEWAYS = `(() => {
   }
   return bad.slice(0, 6);
 })()`;
+// The same, every element listed; what is inside a results table's own scrolling box is marked
+const SIDEWAYS_ALL = `(() => {
+  const bad = [];
+  if (document.documentElement.scrollWidth > innerWidth + 1) bad.push('page ' + document.documentElement.scrollWidth);
+  for (const el of document.querySelectorAll('#experiments-screen *')) {
+    const r = el.getBoundingClientRect();
+    if (r.width === 0 || r.height === 0) continue;
+    if (r.right > innerWidth + 1 || r.left < -1) bad.push((el.closest('.exp-table-wrap') && !el.classList.contains('exp-table-wrap') ? 'in-table ' : '') + el.tagName + '.' + el.className);
+  }
+  return bad;
+})()`;
 // The AI connections cards shown (2026-11-22, CASES 33.2): title, explanation, status, whether its
 // lamp is drawn, its own frame, inside the window, its buttons shown
 const CARDS = `[...document.querySelectorAll('#connections .conn-card')].filter((c) => !c.hidden && c.getClientRects().length).map((c) => { const st = c.querySelector('.conn-status'); const r = c.getBoundingClientRect(); return { id: c.id, title: c.querySelector('.conn-title').textContent, desc: c.querySelector('.conn-desc').textContent.trim().replace(/\\s+/g, ' '), status: st.textContent, details: (c.querySelector('.conn-details, .bridge-details:not([hidden])')?.textContent ?? '').trim(), lamp: getComputedStyle(st, '::before').width === '8px', framed: getComputedStyle(c).borderImageSource !== 'none', inside: r.left >= 0 && r.right <= innerWidth, rect: [Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)], buttons: [...c.querySelectorAll('button')].filter((b) => !b.hidden).map((b) => b.id + ':' + b.textContent.trim()) }; })`;
@@ -443,15 +454,15 @@ const scenarios: Record<string, () => Promise<void>> = {
     // controls when Tab leaves the page, it comes just before Battle)
     const tabs: string[] = [];
     const focusedOrTour = `(document.activeElement?.dataset?.tour ? 'tour:' + document.activeElement.dataset.tour : ${focusedId})`;
-    for (let i = 0; i < 11; i++) { await p.key('Tab'); tabs.push(await p.js(focusedOrTour)); }
-    const wrap = tabs.slice(6).filter((t) => t !== '');
+    for (let i = 0; i < 12; i++) { await p.key('Tab'); tabs.push(await p.js(focusedOrTour)); }
+    const wrap = tabs.slice(7).filter((t) => t !== '');
     // 2026-11-22 (CASES 33.1, 33.2): no Match setup link; (CASES 35.4) OpenRouter the main way, the
     // bridge one quiet line until in play
-    check('T6 Tab goes through the choices, the links and the connections in order (disabled Watch skipped): Open a replay file…, Sandbox, Controls, About, OpenRouter\'s Connect, "Or use your own computer"; then the tour\'s "?" and Battle again (CASES 39.1)', JSON.stringify(tabs.slice(0, 6)) === JSON.stringify(['menu-replay', 'title-sandbox', 'menu-instructions', 'title-about', 'openrouter-connect', 'bridge-own']) && JSON.stringify(wrap.slice(0, 2)) === JSON.stringify(['tour:title', 'title-battle']), tabs);
+    check('T6 Tab goes through the choices, the links and the connections in order (disabled Watch skipped): Open a replay file…, Sandbox, Experiments, Controls, About, OpenRouter\'s Connect, "Or use your own computer"; then the tour\'s "?" and Battle again (CASES 39.1)', JSON.stringify(tabs.slice(0, 7)) === JSON.stringify(['menu-replay', 'title-sandbox', 'title-experiments', 'menu-instructions', 'title-about', 'openrouter-connect', 'bridge-own']) && JSON.stringify(wrap.slice(0, 2)) === JSON.stringify(['tour:title', 'title-battle']), tabs);
     const links = await p.js(`({ setup: !!document.getElementById('title-setup'), play: !!document.getElementById('title-play'), ai: !!document.getElementById('title-ai'), choices: [...document.querySelectorAll('.title-menu .choice')].filter((c) => !c.hidden).map((c) => c.querySelector('.choice-title').textContent), links: [...document.querySelectorAll('.title-links button')].map((b) => b.textContent.trim()), title: document.querySelector('#title-battle .choice-title').textContent, line: document.querySelector('#title-battle .choice-desc').textContent.trim().replace(/\\s+/g, ' ') })`);
     // 2026-11-22 (CASES 39.1): T7 (the line under Play) is superseded: there is no Play; Battle's line
     check('T7 the tagline says what this is; Battle\'s line: "Choose who commands each side: you, the built-in rules or an LLM."', /soldiers fight, flee and regroup/.test(await p.js(`document.querySelector('.tagline').textContent`)) && links.line === 'Choose who commands each side: you, the built-in rules or an LLM.', links.line);
-    check('T8 the choices are Battle, Watch a recorded battle, Sandbox (no Quick battle, no AI vs AI, no "Match setup" link: #title-play, #title-ai, #title-setup gone); the links are Controls and About', !links.setup && !links.play && !links.ai && JSON.stringify(links.choices) === '["Battle","Watch a recorded battle","Sandbox"]' && JSON.stringify(links.links) === '["Controls","About"]' && links.title === 'Battle', links);
+    check('T8 the choices are Battle, Watch a recorded battle, Sandbox, Experiments (no Quick battle, no AI vs AI, no "Match setup" link: #title-play, #title-ai, #title-setup gone); the links are Controls and About', !links.setup && !links.play && !links.ai && JSON.stringify(links.choices) === '["Battle","Watch a recorded battle","Sandbox","Experiments"]' && JSON.stringify(links.links) === '["Controls","About"]' && links.title === 'Battle', links);
     const conn = await p.js(`({ server: ${shown('conn-server')}, router: document.getElementById('openrouter-status').textContent, bridge: document.getElementById('bridge-status').textContent, rc: ${shown('openrouter-connect')}, card: ${shown('conn-bridge')}, own: ${shown('bridge-own')}, ownText: document.getElementById('bridge-own').textContent.trim(), rd: ${shown('openrouter-disconnect')}, data: { ...document.getElementById('connections').dataset } })`);
     check('C1 the AI connections (2026-11-22, CASES 35.4): "OpenRouter: Not connected [Connect]", the one main way; under it the quiet line "Or use your own computer: Ollama, Claude Code, Codex" (no This computer card before a bridge is in play); no AI server card on the static site; the state hooks on their wrapper', !conn.server && conn.router === 'Not connected' && conn.rc && !conn.card && conn.own && conn.ownText === 'Or use your own computer: Ollama, Claude Code, Codex' && conn.bridge === 'Bridge not connected' && !conn.rd && conn.data.server === 'none' && conn.data.own === 'line' && conn.data.openrouter === 'not-connected' && conn.data.bridge === 'not-connected', conn);
     await settle(p);
@@ -527,6 +538,14 @@ const scenarios: Record<string, () => Promise<void>> = {
     check('B4 each tab has its line; Classic takes its numbers from DEFAULT_CONFIG', Object.values(tabText).every((t) => t.length > 20) && tabText['tab-default'].includes(`${DEFAULT_CONFIG.warriorCount} warriors`) && new Set(Object.values(tabText)).size === 3, tabText);
     await p.realClick('#sandbox-back');
     check('B5 Back: the title screen', (await p.js(screen)) === 'title');
+    // Experiments: the results' screen
+    await p.realClick('#title-experiments');
+    const x1 = await p.js(`({ screen: ${screen}, focus: ${focusedId}, cards: document.querySelectorAll('#experiments-body .exp-card').length, status: [...document.querySelectorAll('#experiments-body .exp-card[data-status]')].map((c) => c.dataset.status).join(), rows: document.querySelectorAll('#experiments-body .exp-table tbody tr').length, bad: [...document.querySelectorAll('#experiments-body .exp-table tbody tr')].filter((r) => { const n = [...r.querySelectorAll('.exp-num')].map((c) => parseInt(c.textContent)); return n[0] + n[1] + n[2] !== n[3]; }).length })`);
+    check('X1 Experiments: its screen, focus on Back, a card per experiment with its status, every row adds up to its matches', x1.screen === 'experiments' && x1.focus === 'experiments-back' && x1.cards >= 4 && x1.status.startsWith('done') && x1.rows >= 7 && x1.bad === 0, x1);
+    for (const [w, h] of [[1024, 768], [1440, 900], [560, 720]]) { await p.size(w, h); await p.shot(`09-experiments-${w}`); const out = (await p.js(SIDEWAYS_ALL)).filter((e: string) => !e.startsWith('in-table ')); const boxed = await p.js(`[...document.querySelectorAll('.exp-table-wrap')].every((b) => b.getBoundingClientRect().right <= innerWidth + 1)`); check(`X2 Experiments at ${w} px: nothing sticks out sideways (a table wider than the window scrolls in its own box)`, out.length === 0 && boxed, out); }
+    await p.size(1024, 768);
+    await p.key('Escape');
+    check('X3 Esc on Experiments: the title screen, focus on Battle', (await p.js(screen)) === 'title' && (await p.js(focusedId)) === 'title-battle');
     check('E1 no page errors, no alert, no AI request but the click\'s', errorsOf(p).length === 0 && p.dialogs.length === 0 && (await aiRequests(p)).every((u: string) => u.includes(`:${DEFAULT_PORT}/`)), [errorsOf(p), p.dialogs, await aiRequests(p)]);
     await p.close();
   },
@@ -1902,7 +1921,7 @@ const scenarios: Record<string, () => Promise<void>> = {
     await settle(p);
     // 39.1 The main menu
     const menu = await p.js(`({ focus: ${focusedId}, primary: [...document.querySelectorAll('#title-screen .choice.primary')].filter((e) => !e.hidden).map((e) => e.id).join(), choices: [...document.querySelectorAll('.title-menu .choice')].filter((c) => !c.hidden).map((c) => c.querySelector('.choice-title').textContent), line: document.querySelector('#title-battle .choice-desc').textContent.trim().replace(/\\s+/g, ' '), gone: ['title-play', 'title-ai', 'play-desc'].filter((id) => document.getElementById(id)), reach: ${reachable('#title-battle')} })`);
-    check('B1 the main menu: Battle, Watch a recorded battle, Sandbox; Battle the primary choice with the focus and reached by the mouse; "Choose who commands each side: you, the built-in rules or an LLM."; no Quick battle and no AI vs AI left (#title-play, #title-ai, #play-desc gone)', menu.focus === 'title-battle' && menu.primary === 'title-battle' && JSON.stringify(menu.choices) === '["Battle","Watch a recorded battle","Sandbox"]' && menu.line === 'Choose who commands each side: you, the built-in rules or an LLM.' && menu.gone.length === 0 && menu.reach === 'ok', menu);
+    check('B1 the main menu: Battle, Watch a recorded battle, Sandbox, Experiments; Battle the primary choice with the focus and reached by the mouse; "Choose who commands each side: you, the built-in rules or an LLM."; no Quick battle and no AI vs AI left (#title-play, #title-ai, #play-desc gone)', menu.focus === 'title-battle' && menu.primary === 'title-battle' && JSON.stringify(menu.choices) === '["Battle","Watch a recorded battle","Sandbox","Experiments"]' && menu.line === 'Choose who commands each side: you, the built-in rules or an LLM.' && menu.gone.length === 0 && menu.reach === 'ok', menu);
     for (const [w, h] of [[1024, 768], [1440, 900]]) { await p.size(w, h); await settle(p); await p.shot(`39-main-menu-${w}`); }
     await p.size(1024, 768);
     const loadDraws = await draws();
