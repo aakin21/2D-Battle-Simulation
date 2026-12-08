@@ -1,0 +1,254 @@
+import { CONTROL_TIME_LIMIT } from '../engine/Rules';
+import { BATTLE_CONFIG } from '../types/types';
+
+// The Experiments screen: what the thesis measured with the headless experiment runner
+// (experiments/README.md), which experiments are done, running or planned, and their results.
+// The numbers are copied by hand from the runner's analysis (`npm run experiment:analyse`,
+// conditions.csv); nothing is fetched and nothing is computed here. A new result is a change of
+// EXPERIMENTS below.
+
+type Status = 'done' | 'running' | 'planned';
+
+// One condition's result: the first-named commander's wins, losses and draws, and its mean lead in
+// points with the 95% interval over the seeds (null while the experiment is not complete)
+interface Row {
+  subject: string;
+  opponent: string;
+  won: number;
+  lost: number;
+  drawn: number;
+  planned: number;
+  margin: string | null;
+}
+
+interface Experiment {
+  title: string;
+  status: Status;
+  progress: string; // next to the status: how far it is
+  question: string;
+  setup: string;
+  rows: Row[];
+  findings: string[];
+}
+
+const STATUS_LABEL: Record<Status, string> = {
+  done: 'Done',
+  running: 'In progress',
+  planned: 'Planned',
+};
+
+const EXPERIMENTS: Experiment[] = [
+  {
+    title: 'Experiment 1: the decision layers',
+    status: 'done',
+    progress: '192 of 192 matches',
+    question:
+      'Does an LLM command the heroes better than the built-in rules, and what does a fast decision model for each hero (Jev or Snap) add to it?',
+    setup:
+      'One LLM (Claude Sonnet) alone, with Jev and with Snap: each against the rules and against each other, and Sonnet against itself as the measure of noise. 12 maps, each played from both sides: 24 matches per pairing.',
+    rows: [
+      row('Sonnet', 'Rules', 22, 2, 0, 24, '+332 [220, 454]'),
+      row('Sonnet + Jev', 'Rules', 21, 3, 0, 24, '+417 [310, 517]'),
+      row('Sonnet + Snap', 'Rules', 21, 3, 0, 24, '+389 [284, 469]'),
+      row('Sonnet + Jev', 'Sonnet', 9, 14, 1, 24, '+2 [−53, 56]'),
+      row('Sonnet + Snap', 'Sonnet', 15, 9, 0, 24, '+64 [−24, 139]'),
+      row('Sonnet + Jev', 'Sonnet + Snap', 14, 10, 0, 24, '+34 [−52, 134]'),
+      row('Sonnet', 'Sonnet', 8, 16, 0, 24, '−81 [−159, −8]'),
+    ],
+    findings: [
+      'The LLM beats the rules clearly: 21 or 22 of 24 matches in every form, also on the maps where the rules on its side lose to the rules on the other.',
+      'What the decision models add could not be measured: against the same opponent the three forms are within each other’s intervals.',
+      'Sonnet against itself ended 8 to 16. A difference of that size between two pairings is therefore noise at 24 matches.',
+      'No request failed in 192 matches. The LLM answered in about 3.3 s, Jev in 0.26 s, Snap in 0.38 s (median).',
+    ],
+  },
+  {
+    title: 'Experiment 2: the LLM models',
+    status: 'running',
+    progress: '104 of 120 matches',
+    question: 'Does a larger LLM command better than a smaller one?',
+    setup:
+      'Claude Haiku, Sonnet and Opus without a decision model: Haiku and Opus against the rules (Sonnet’s matches are Experiment 1’s), and the three against each other. The same 12 maps, both sides.',
+    rows: [
+      row('Haiku', 'Rules', 22, 2, 0, 24, null),
+      row('Opus', 'Rules', 23, 0, 0, 24, null),
+      row('Haiku', 'Sonnet', 11, 9, 0, 24, null),
+      row('Sonnet', 'Opus', 2, 17, 0, 24, null),
+      row('Haiku', 'Opus', 4, 14, 0, 24, null),
+    ],
+    findings: [
+      'So far: Opus wins most of its matches against both smaller models and has not lost to the rules. Haiku and Sonnet are level.',
+      'The intervals follow when the last 16 matches are played.',
+    ],
+  },
+  {
+    title: 'Experiment 3: the other objectives',
+    status: 'planned',
+    progress: '96 matches',
+    question: 'Does the LLM’s lead over the rules hold when the objective changes?',
+    setup:
+      'The rules against themselves and Sonnet against the rules in Base (destroy the enemy base) and Elimination (destroy the enemy army), on the same maps.',
+    rows: [],
+    findings: [],
+  },
+  {
+    title: 'Experiment 4: real-time decisions',
+    status: 'planned',
+    progress: 'not started',
+    question: 'What does the LLM’s answer time cost when the battle does not wait for it?',
+    setup:
+      'The same pairings with the battle running while the LLM thinks: its orders arrive seconds late. Compared with the paused matches above, in which the battle waits for every answer.',
+    rows: [],
+    findings: [],
+  },
+  {
+    title: 'Experiment 5: LLMs of other providers',
+    status: 'planned',
+    progress: 'not started',
+    question: 'Do the results hold for models of other companies?',
+    setup: 'Models reached through OpenRouter and local models against the rules and each other.',
+    rows: [],
+    findings: [],
+  },
+  {
+    title: 'Beside the thesis: a trained commander',
+    status: 'planned',
+    progress: 'trained, not yet compared',
+    question:
+      'Can a small model trained on this game alone take the place of both the LLM and the decision model?',
+    setup:
+      'Two small networks of about 790,000 numbers together (the file is 3 MB and runs in the page): a planner after every report and a tactician every 4 seconds. Trained by reinforcement learning against the rules only, on one computer: 8,436 matches for Control (100 minutes), 16,120 for Base (169 minutes). Match setup offers it as Trained.',
+    rows: [],
+    findings: [
+      'It won 99% of its last 200 training matches against the rules in Control. It has never played an LLM or itself, so nothing is claimed about those yet.',
+      'An exploration outside the thesis’s scope: nothing in the experiments above depends on it.',
+    ],
+  },
+];
+
+const LIMITS: string[] = [
+  '24 matches per pairing show large differences only. An LLM against itself gave 8 to 16.',
+  'The decision models were measured in Experiment 1 only: with them a match sends about a million tokens per side to a paid service, so the later experiments run without them.',
+  'One LLM family, one objective and paused timing so far; the planned experiments widen each of these.',
+  'A match with an LLM cannot be replayed exactly: the same request can get a different answer.',
+];
+
+function row(
+  subject: string,
+  opponent: string,
+  won: number,
+  lost: number,
+  drawn: number,
+  planned: number,
+  margin: string | null
+): Row {
+  return { subject, opponent, won, lost, drawn, planned, margin };
+}
+
+function el<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  className = '',
+  text = ''
+): HTMLElementTagNameMap[K] {
+  const e = document.createElement(tag);
+  if (className) e.className = className;
+  if (text) e.textContent = text;
+  return e;
+}
+
+function list(items: string[]): HTMLUListElement {
+  const ul = el('ul', 'exp-list');
+  for (const item of items) ul.appendChild(el('li', '', item));
+  return ul;
+}
+
+// The results of an experiment: a row per pairing, the first-named commander's wins as a bar
+function table(exp: Experiment): HTMLTableElement {
+  const t = el('table', 'exp-table');
+  const withMargin = exp.rows.some((r) => r.margin !== null);
+  const thead = el('thead');
+  const head = el('tr');
+  thead.appendChild(head);
+  t.appendChild(thead);
+  const heads = ['Commander', 'Against', 'Won', 'Lost', 'Drawn', 'Matches', 'Share won'];
+  if (withMargin) heads.push('Lead in points [95% interval]');
+  for (const h of heads) head.appendChild(el('th', '', h));
+  const body = el('tbody');
+  t.appendChild(body);
+  for (const r of exp.rows) {
+    const played = r.won + r.lost + r.drawn;
+    const tr = el('tr');
+    body.appendChild(tr);
+    tr.appendChild(el('td', 'exp-name', r.subject));
+    tr.appendChild(el('td', 'exp-name', r.opponent));
+    tr.appendChild(el('td', 'exp-num', String(r.won)));
+    tr.appendChild(el('td', 'exp-num', String(r.lost)));
+    tr.appendChild(el('td', 'exp-num', String(r.drawn)));
+    tr.appendChild(
+      el('td', 'exp-num', played === r.planned ? `${played}` : `${played} of ${r.planned}`)
+    );
+    const share = played > 0 ? Math.round((100 * r.won) / played) : 0;
+    const cell = el('div', 'exp-share');
+    const bar = el('progress', 'exp-bar');
+    bar.max = 100;
+    bar.value = share;
+    bar.setAttribute('aria-label', `${r.subject} won ${share}% against ${r.opponent}`);
+    cell.appendChild(bar);
+    cell.appendChild(el('span', 'exp-share-num', `${share}%`));
+    const shareCell = el('td');
+    shareCell.appendChild(cell);
+    tr.appendChild(shareCell);
+    if (withMargin) tr.appendChild(el('td', 'exp-num', r.margin ?? '–'));
+  }
+  return t;
+}
+
+function card(exp: Experiment): HTMLElement {
+  const c = el('section', 'exp-card panel');
+  c.dataset.status = exp.status;
+  const head = el('header', 'exp-card-head');
+  head.appendChild(el('h2', 'card-title', exp.title));
+  const status = el('span', 'exp-status');
+  status.appendChild(el('span', 'exp-status-label', STATUS_LABEL[exp.status]));
+  status.appendChild(el('span', 'exp-status-progress', exp.progress));
+  head.appendChild(status);
+  c.appendChild(head);
+  c.appendChild(el('p', 'exp-question', exp.question));
+  c.appendChild(el('p', 'exp-setup', exp.setup));
+  if (exp.rows.length > 0) {
+    const wrap = el('div', 'exp-table-wrap');
+    wrap.appendChild(table(exp));
+    c.appendChild(wrap);
+  }
+  if (exp.findings.length > 0) c.appendChild(list(exp.findings));
+  return c;
+}
+
+function method(): HTMLElement {
+  const c = el('section', 'exp-card panel');
+  c.appendChild(el('h2', 'card-title', 'How a match is measured'));
+  c.appendChild(
+    list([
+      `Every match is played without a screen by the game’s own engine: ${BATTLE_CONFIG.warriorCount} soldiers and ${BATTLE_CONFIG.heroesPerSide} heroes per side, the Control objective (hold the points A and B, ${CONTROL_TIME_LIMIT / 60} minutes).`,
+      'The maps are random and chosen before any AI match: the rules played themselves on 200 maps, and 12 were taken from the balanced, the medium and the lopsided ones.',
+      'Each pairing plays every map twice, once from each side, so a map that favours a side favours both commanders once.',
+      'The battle waits while an AI answers (paused timing), so a slow answer costs nothing here.',
+      'Every match keeps a log: the settings, the code version, both armies per second, every AI request and its answer.',
+    ])
+  );
+  return c;
+}
+
+function limits(): HTMLElement {
+  const c = el('section', 'exp-card panel');
+  c.appendChild(el('h2', 'card-title', 'What these numbers cannot say'));
+  c.appendChild(list(LIMITS));
+  return c;
+}
+
+// Fills the Experiments screen (`#experiments-body`) once, at page load
+export function buildExperiments(): void {
+  const body = document.getElementById('experiments-body');
+  if (!body) return;
+  for (const part of [method(), ...EXPERIMENTS.map(card), limits()]) body.appendChild(part);
+}

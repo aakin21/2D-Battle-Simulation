@@ -2,10 +2,11 @@ import type { Replay } from '../replay/Replay';
 import { AttractBattle } from './Attract';
 import type { MainMenu, MenuScreen } from './MainMenu';
 import { TitleScreen } from './TitleScreen';
+import { buildExperiments } from './Experiments';
 
 // The front end: full screen over the attract battle (Attract.ts), with the page's HUD hidden
-// behind it. Three screens: the title screen (TitleScreen.ts), Match setup and the Sandbox
-// (MainMenu's settings). One screen shows at a time; a new one replaces the old at once and comes
+// behind it. Four screens: the title screen (TitleScreen.ts), Match setup and the Sandbox
+// (MainMenu's settings), and Experiments (Experiments.ts: the thesis's results, nothing to set). One screen shows at a time; a new one replaces the old at once and comes
 // in with a short rise (front.css), and the focus goes to its main action (title: Continue when
 // a run waits behind, else Battle; Match setup and the Sandbox: Start). Back and Esc go back one
 // screen: Match setup and the Sandbox to the title screen, or to the pause menu when they were
@@ -32,6 +33,7 @@ const SCREEN_EL: Record<MenuScreen, string> = {
   title: 'title-screen',
   setup: 'setup-screen',
   sandbox: 'sandbox-screen',
+  experiments: 'experiments-screen',
 };
 
 export class FrontEnd {
@@ -50,11 +52,14 @@ export class FrontEnd {
       continueRun: () => host.continueRun(),
       battle: () => this.show('setup', 'title'),
       sandbox: () => this.show('sandbox', 'title'),
+      experiments: () => this.show('experiments', 'title'),
       controls: () => host.openControls(),
       watchReplay: (replay) => host.watchReplay(replay),
     });
     $('setup-back').addEventListener('click', () => this.back());
     $('sandbox-back').addEventListener('click', () => this.back());
+    $('experiments-back').addEventListener('click', () => this.back());
+    buildExperiments();
     $('menu-start').addEventListener('click', () => {
       menu.mode = 'battle';
       host.start();
@@ -143,6 +148,9 @@ export class FrontEnd {
 
   private focusMain(): void {
     if (this.current === 'title') this.title.focusMain();
-    else $(this.current === 'setup' ? 'menu-start' : 'sandbox-start').focus();
+    else if (this.current === 'experiments') {
+      $('experiments-body').scrollTop = 0;
+      $('experiments-back').focus();
+    } else $(this.current === 'setup' ? 'menu-start' : 'sandbox-start').focus();
   }
 }

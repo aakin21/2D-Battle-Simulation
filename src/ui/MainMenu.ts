@@ -19,7 +19,8 @@ import { segOffers, segValue, setSeg } from './seg';
 export type StartChoice = { kind: 'stress' } | { kind: 'run'; cfg: SimConfig; mapChoice: string };
 
 // The front end's screens (FrontEnd.ts)
-export type MenuScreen = 'title' | 'setup' | 'sandbox';
+export type MenuScreen = 'title' | 'setup' | 'sandbox' | 'experiments';
+// The screens put back after the trip to openrouter.ai (nothing on Experiments starts one)
 const SCREENS: MenuScreen[] = ['title', 'setup', 'sandbox'];
 
 // The controls kept over the trip to openrouter.ai: every button group and every slider, text

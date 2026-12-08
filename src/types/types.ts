@@ -56,7 +56,8 @@ export type HeroController = 'user' | 'rule' | 'ai';
 // (Jev or SubQ Snap, D51; the model is chosen separately). Jev alone was dropped: it sees only
 // each hero's surroundings, so it cannot command a side by itself. 'none': the user (west) or the
 // rule layer (east).
-export type SideAI = 'none' | 'llm' | 'jev+llm';
+// 'trained': the trained commander (D66, src/ai/trained), one model in the place of both layers
+export type SideAI = 'none' | 'llm' | 'jev+llm' | 'trained';
 
 // D4: 'realtime' keeps the battle running and applies AI answers when they arrive;
 // 'paused' freezes the battle until every pending AI answer has arrived.

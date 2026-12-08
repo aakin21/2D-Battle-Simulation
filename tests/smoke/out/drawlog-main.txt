@@ -1,0 +1,11 @@
+classic fx off                     1200 frames  main 4f23f3a098aa9f04  minimap 45ab987da2f09fc0
+classic fx on                      1200 frames  main 5562b95013e59f28  minimap 707777cbe7bc9dca
+battle elim fx off debug           1801 frames  main 72d42e651d38219a  minimap 5d396e4455b995d2
+battle elim fx on                  1801 frames  main df261f9fff01494a  minimap 7718a3571dcdce05
+battle elim fx on all bars debug   1801 frames  main 283b28dc55f0504d  minimap c3b7f9b43075a7c8
+battle control fx on               1350 frames  main 604e879a3dbbcf2c  minimap 31c6eb6f00efadf4
+battle control fx off              1350 frames  main dcd6227eb03c5fc9  minimap 78ad89309b5d2cd2
+battle base fx on                  1350 frames  main 6ce0a39a6a9ea8f5  minimap c4fcd01b41715cd8
+battle base fx off                 1350 frames  main c059c083f9f7b642  minimap f9bc6e54ebda6b70
+stress fx on                       361 frames  main 9789af76f315fdad  minimap 36b3dcee629f6b39
+stress fx off                      361 frames  main 9bf718ba46d99c3f  minimap e50795b59c4c40f7

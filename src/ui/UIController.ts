@@ -14,6 +14,8 @@ import {
 import { JevController } from '../ai/JevController';
 import { TACTICAL_NAME } from '../ai/Models';
 import { LlmController } from '../ai/LlmController';
+import { TrainedController } from '../ai/trained/TrainedController';
+import { trainedModel } from '../ai/trained/TrainedModels';
 import { AIController, MatchResult } from '../engine/SimulationEngine';
 import { LoadingScreen } from './LoadingScreen';
 import { Tour } from './Tour';
@@ -567,10 +569,28 @@ export class UIController {
     ];
     for (const [faction, ai, name, model, tactical] of sides) {
       if (ai === 'none') continue;
+      const side = this.aiSides[name];
+      if (ai === 'trained') {
+        // The trained commander (D66): its model was read while Match setup was open (Start
+        // waits for it). Without one, or with one that does not fit this battle, the side's
+        // heroes go to the rule layer, as when an AI layer stops.
+        const model = trainedModel(this.lastConfig.objective ?? 'elimination');
+        try {
+          if (!model) throw new Error('its model has not been read');
+          side.trained = new TrainedController(this.engine, this.stateManager, faction, { model });
+          controllers.push(side.trained);
+        } catch (err) {
+          console.warn(
+            `Trained commander (${name}) unavailable: ${String(err)}; heroes switched to rule-based control.`
+          );
+          for (const hero of this.stateManager.getHeroes())
+            if (hero.faction === faction) hero.controller = 'rule';
+        }
+        continue;
+      }
       // The LLM commands the side; with Jev it is the LLM's tactical layer (Jev alone was
       // dropped: it sees only each hero's surroundings)
       const both = ai === 'jev+llm';
-      const side = this.aiSides[name];
       if (both) {
         side.jev = new JevController(this.engine, this.stateManager, faction, {
           fallbackToRules: false,

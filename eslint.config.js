@@ -35,6 +35,20 @@ export default [
     },
     rules,
   },
+  // The training environment of D66 (Node, imports the browser code; ml/tsconfig.json)
+  {
+    files: ['ml/**/*.ts'],
+    languageOptions: {
+      parser: tsparser,
+      parserOptions: {
+        project: './ml/tsconfig.json',
+      },
+    },
+    plugins: {
+      '@typescript-eslint': tseslint,
+    },
+    rules,
+  },
   // Node code: the dev server, the Vercel function and the Vite config (tsconfig.node.json)
   {
     files: ['server/**/*.ts', 'api/**/*.ts', 'vite.config.ts'],

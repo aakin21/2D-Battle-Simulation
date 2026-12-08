@@ -1,0 +1,62 @@
+{
+  "$comment": "Experiment 1, the layers: what does the tactical layer add, and which one? One LLM (Sonnet) alone, with Jev and with Snap: each against the rule heroes and against each other, and Sonnet against itself as the measure of noise. Control, paused AI timing, both side assignments. Six seeds of random maps chosen before any AI match from rules against rules on seeds 1000 to 1199 (plans/balance.json): the first two balanced seeds (the rules' margin below 100 points: 1009, 1024), the first two medium ones (1000, 1003) and the first two lopsided ones (above 300: 1001, 1002). No spend cap: the LLM runs on a subscription, the reported cost is an estimate at API prices.",
+  "name": "experiment-1-layers",
+  "aiServer": "http://127.0.0.1:5173",
+  "conditions": [
+    {
+      "name": "rules vs rules",
+      "subject": { "commander": "rules" },
+      "opponent": { "commander": "rules" }
+    },
+    {
+      "name": "sonnet vs rules",
+      "subject": { "commander": "llm", "model": "sonnet" },
+      "opponent": { "commander": "rules" }
+    },
+    {
+      "name": "sonnet+jev vs rules",
+      "subject": { "commander": "llm+jev", "model": "sonnet" },
+      "opponent": { "commander": "rules" }
+    },
+    {
+      "name": "sonnet+snap vs rules",
+      "subject": { "commander": "llm+snap", "model": "sonnet" },
+      "opponent": { "commander": "rules" }
+    },
+    {
+      "name": "sonnet+jev vs sonnet",
+      "subject": { "commander": "llm+jev", "model": "sonnet" },
+      "opponent": { "commander": "llm", "model": "sonnet" }
+    },
+    {
+      "name": "sonnet+snap vs sonnet",
+      "subject": { "commander": "llm+snap", "model": "sonnet" },
+      "opponent": { "commander": "llm", "model": "sonnet" }
+    },
+    {
+      "name": "sonnet+jev vs sonnet+snap",
+      "subject": { "commander": "llm+jev", "model": "sonnet" },
+      "opponent": { "commander": "llm+snap", "model": "sonnet" }
+    },
+    {
+      "name": "sonnet vs sonnet",
+      "subject": { "commander": "llm", "model": "sonnet" },
+      "opponent": { "commander": "llm", "model": "sonnet" }
+    }
+  ],
+  "objectives": ["control"],
+  "maps": ["random"],
+  "soldiers": 150,
+  "timing": "paused",
+  "seeds": [1000, 1001, 1002, 1003, 1009, 1024],
+  "swapSides": true,
+  "parallel": 2,
+  "spendCapUsd": null,
+  "out": "../results/experiment-1-layers",
+  "estimates": {
+    "llmRequestUsd": 0.08,
+    "tacticalRequestUsd": 0.00001,
+    "llmAnswerSeconds": 4.7,
+    "tacticalAnswerSeconds": 0.55
+  }
+}
