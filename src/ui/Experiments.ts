@@ -87,13 +87,20 @@ const EXPERIMENTS: Experiment[] = [
   },
   {
     title: 'Experiment 3: the other objectives',
-    status: 'planned',
-    progress: '96 matches',
+    status: 'done',
+    progress: '96 of 96 matches',
     question: 'Does the LLM’s lead over the rules hold when the objective changes?',
     setup:
-      'The rules against themselves and Sonnet against the rules in Base (destroy the enemy base) and Elimination (destroy the enemy army), on the same maps.',
-    rows: [],
-    findings: [],
+      'Sonnet against the rules in Base (destroy the enemy base) and Elimination (destroy the enemy army; when time runs out, the side with more HP left wins), on the same 12 maps from both sides, and the rules against themselves on each map as its baseline.',
+    rows: [
+      row('Sonnet in Base', 'Rules', 22, 2, 0, 24, null),
+      row('Sonnet in Elimination', 'Rules', 17, 7, 0, 24, null),
+    ],
+    findings: [
+      'In Base the lead holds as in Control: Sonnet won 22 of 24, on 10 of the 12 maps from both sides, and its 2 losses came on sides where the rules lost too. Its matches ended after 162 s on average, the rules’ against themselves after 255 s.',
+      'In Elimination the lead is smaller: 17 of 24. Nearly every match ran to the 500 s limit and went to the side with more HP left (2 ended by elimination), and on 5 maps each side won once. Over the maps Sonnet won a share of 0.71 [0.50, 0.88]: the interval reaches an even result.',
+      'No request failed in 96 matches. Sonnet answered in about 3.5 s (median).',
+    ],
   },
   {
     title: 'Experiment 4: real-time decisions',
@@ -137,7 +144,7 @@ const MARGIN_NOTE =
 const LIMITS: string[] = [
   '24 matches per pairing show large differences only. An LLM against itself gave 8 to 16.',
   'The decision models were measured in Experiment 1 only: with them a match sends about a million tokens per side to a paid service, so the later experiments run without them.',
-  'One LLM family, one objective and paused timing so far; the planned experiments widen each of these.',
+  'One LLM family and paused timing so far, and the other objectives with Sonnet only; the planned experiments widen these.',
   'A match with an LLM cannot be replayed exactly: the same request can get a different answer.',
 ];
 
