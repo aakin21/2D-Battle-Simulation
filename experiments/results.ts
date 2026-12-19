@@ -28,13 +28,20 @@ export function matchFileName(key: string, hash: string): string {
   return `${key}.${hash}.json`;
 }
 
+// A match's replay (the plan's `replays`): the file the app opens, beside the matches' folder
+export const REPLAYS_DIR = 'replays';
+
+export function replayFileName(key: string, hash: string): string {
+  return `${key}.${hash}.replay`;
+}
+
 // Written to a temporary file in the same folder, flushed, then renamed over the name: a reader
 // (or a run started again after a kill) sees the whole file or none
-export function writeAtomic(file: string, text: string): void {
+export function writeAtomic(file: string, text: string | Uint8Array): void {
   const tmp = `${file}.${randomBytes(4).toString('hex')}.tmp`;
   const fd = openSync(tmp, 'w');
   try {
-    writeSync(fd, text);
+    writeSync(fd, typeof text === 'string' ? Buffer.from(text, 'utf8') : text);
     fsyncSync(fd);
   } finally {
     closeSync(fd);
@@ -45,7 +52,7 @@ export function writeAtomic(file: string, text: string): void {
 // Temporary files a killed run left behind (never a finished match)
 export function removeLeftovers(dir: string): string[] {
   const gone: string[] = [];
-  for (const sub of [dir, join(dir, MATCHES_DIR), join(dir, 'analysis')]) {
+  for (const sub of [dir, join(dir, MATCHES_DIR), join(dir, REPLAYS_DIR), join(dir, 'analysis')]) {
     if (!existsSync(sub)) continue;
     for (const name of readdirSync(sub))
       if (name.endsWith('.tmp')) {

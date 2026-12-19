@@ -142,6 +142,7 @@ relative path (`out`, a saved map) is taken from the plan file's folder.
 | `parallel` | Matches at once (default 1; `--parallel`) |
 | `spendCapUsd` | The run stops when the answers' reported costs reach this; required when a condition uses an AI layer (null: none) |
 | `maxMatches` | Only the plan's first n matches (`--max-matches`) |
+| `replays` | Keep a replay of every match played (default false): `replays/<key>.<hash>.replay`, the file the app opens (title screen, Open a replay file…), recorded by the app's own `ReplayRecorder` (3 frames per simulated second) with the score and armies panels written as the page draws them (`src/replay/Panels.ts`); no AI panel. Meant for real-time matches, which cannot be played again (below). Recording only reads the battlefield: a match is the same with and without it (`tests/smoke/experiment.ts`), and the field is not in any match's hash |
 | `out` | The results folder (`--out`) |
 | `estimates` | For `--dry-run`: `llmRequestUsd`, `tacticalRequestUsd`, `llmAnswerSeconds`, `tacticalAnswerSeconds` |
 
@@ -167,6 +168,7 @@ subject as West in one, as East in the other); rules matches fill the other plac
 ```
 <results folder>/
   matches/<key>.<hash>.json   one per finished match (written whole or not at all)
+  replays/<key>.<hash>.replay with `replays`: its replay, written just before its match file
   summary.csv, summary.json   a row per match of the plan, in plan order (rebuilt from matches/)
   run.json                    the plan and its matches (the analysis reads it)
   sessions.jsonl              a line per invocation: code version, AI server status, how it ended
@@ -179,7 +181,10 @@ subject as West in one, as East in the other); rules matches fill the other plac
 every request and answer) with one more block, `experiment`: the plan (name, hash, file), the match
 (key, hash, condition, subject side, objective, map and its hash, seed, timing, soldiers, terrain),
 both sides, the code (`git describe`, commit, whether the tree had changes, the bundle's hash), the
-Node version, the AI server's address and its `GET /api/bridge` status (which models it runs), the
+Node version, `agentSdk` (the Claude Agent SDK installed in the repository and the Claude Code
+version its package pins, `claudeCodeVersion`: the dev server started from the same checkout runs
+the Claude models with it; null when it is not installed), `replay` (its size in bytes and frames,
+or null), the AI server's address and its `GET /api/bridge` status (which models it runs), the
 start time and wall time, the steps, pacing, `answersHeld`, every request as the runner saw it
 (`sentAt` and `arrivedAt` in simulation seconds, `wallMs`, in real time `sinceFrameMs`),
 `refusedRequests`, `reportedCostUsd`, `finalStateHash` (the battlefield hash of `tests/smoke/same.ts`)
@@ -226,7 +231,8 @@ block; `outcomeHash` is the SHA-256 of the file without them. The summary's meas
 every `*_latency_*`, `wall_seconds`, `realtime_lag_seconds`, `realtime_fell_behind`, `answers_held`
 and `started_at`; the rest is identical. Rules matches are reproducible outright (and equal to the
 browser's battle with the same seed); paused matches given the same answers; real-time matches are
-not (an answer's time decides when it is applied).
+not (an answer's time decides when it is applied): a plan with `replays` keeps each as it was
+played.
 
 ## Stopping, resuming, failing
 
