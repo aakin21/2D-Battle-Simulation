@@ -29,6 +29,11 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { TrainedController } from '../src/ai/trained/TrainedController';
 import { readModel } from '../src/ai/trained/Model';
+import { ReplayRecorder } from '../src/replay/ReplayRecorder';
+import { encodeReplay, PANEL_SELECTORS } from '../src/replay/Replay';
+import { armiesHtml, armyStart, bannerHtml } from '../src/replay/Panels';
+import { commanderLabel, escapeHtml } from '../src/ui/format';
+import { modelLabel } from '../src/ai/Models';
 import { outcomeHash } from './results';
 
 // What the main thread gives a worker
@@ -38,13 +43,18 @@ export interface MatchJob {
   plan: { name: string; hash: string; file: string };
   code: { version: string; commit: string; dirty: boolean; bundle: string };
   aiServerStatus: unknown; // GET /api/bridge's answer at the start of the run, or null
+  replay: boolean; // the plan's `replays`: record the match as a .replay file
+  // The Claude Agent SDK installed in this repository and the Claude Code version it pins; the
+  // AI server started from the same checkout (npm run dev) runs the Claude models with it
+  agentSdk: { version: string; claudeCode: string | null } | null;
 }
 
 // What a worker tells the main thread
 export type FromWorker =
   | { type: 'spend'; usd: number } // reported cost of answers since the last message
   | { type: 'progress'; t: number } // simulation seconds
-  | { type: 'done'; log: string; usd: number } // the match log (JSON text) and the last spend
+  // The match log (JSON text), the last spend, and the replay file's bytes when recorded
+  | { type: 'done'; log: string; usd: number; replay: Uint8Array | null }
   | { type: 'failed'; message: string }; // the runner itself failed (not the simulation)
 
 // One request of an AI layer, as the runner saw it: when it was sent and when its answer arrived
@@ -85,6 +95,25 @@ const drawNothing = new Proxy(
   {},
   { get: (_t, k) => (k === 'getCamera' ? () => ({ x: 0, y: 0, zoom: 5 }) : () => undefined) }
 );
+
+// The recorder reads the page's panels (ReplayRecorder.samplePanels), and a worker has no page:
+// the panels a watcher needs are written into this stand-in (src/replay/Panels.ts), only in a
+// worker that records (no code the match runs reads `document`)
+const page: Record<string, string> = {};
+function pageStandIn(): void {
+  (globalThis as unknown as { document?: unknown }).document ??= {
+    querySelector: (selector: string) => (selector in page ? { innerHTML: page[selector] } : null),
+    // The AI columns of the page: hidden, as no AI layer's panel is recorded
+    getElementById: () => ({ hidden: true, classList: { contains: () => false } }),
+  };
+}
+
+function commanderText(side: SideSpec): string {
+  if (side.commander === 'rules') return 'Rules';
+  if (side.commander === 'trained') return 'Trained';
+  const tactical = tacticalOf(side);
+  return commanderLabel(tactical ? TACTICAL_NAME[tactical] : null, modelLabel(side.model));
+}
 
 // requestAnimationFrame as a 60 Hz display gives it: a frame at each vsync (every 1000/60 ms
 // from the first), its timestamp the vsync's time; a frame that comes late is the latest vsync
@@ -182,7 +211,7 @@ export function stateHash(sm: StateManager, result: unknown): string {
 export async function playMatch(
   job: MatchJob,
   post: (m: FromWorker) => void
-): Promise<{ log: Record<string, unknown>; usd: number }> {
+): Promise<{ log: Record<string, unknown>; usd: number; replay: Uint8Array | null }> {
   const d = job.def;
   const startedAt = new Date().toISOString();
   const wallStart = performance.now();
@@ -232,6 +261,25 @@ export async function playMatch(
   if (d.west.commander === 'rules')
     for (const hero of sm.getHeroes())
       if (hero.faction === Faction.FRIENDLY) hero.controller = 'rule';
+
+  // --- The replay (the plan's `replays`): the app's own recorder, as the page records a battle
+  // (a frame sample after every step), and the score and armies panels once a second ---
+  if (job.replay) pageStandIn();
+  const recorder = job.replay ? new ReplayRecorder(config, d.map, bf()) : null;
+  const start = armyStart(bf());
+  const who: [string, string] = [
+    escapeHtml(commanderText(d.west)),
+    escapeHtml(commanderText(d.east)),
+  ];
+  const drawPanels = () => {
+    if (!recorder) return;
+    page[PANEL_SELECTORS.banner] = bannerHtml(bf());
+    page[PANEL_SELECTORS.armies] = armiesHtml(bf(), start, who);
+    page[PANEL_SELECTORS.armiesTitle] = 'Armies';
+    recorder.samplePanels();
+  };
+  recorder?.sample();
+  drawPanels();
 
   // --- The AI layers, as UIController.startControllers attaches them ---
   const aiSides: AiSides = { west: {}, east: {} };
@@ -391,6 +439,8 @@ export async function playMatch(
   let finish = () => {}; // real-time timing: ends the paced loop
   engine.setOnStep(() => {
     steps++;
+    recorder?.sample();
+    if (steps % STEPS_PER_SECOND === 0) drawPanels();
     log.sample(sm);
     reportSpend();
     const t = bf().elapsedTime;
@@ -476,6 +526,16 @@ export async function playMatch(
   const lastSpend = takeSpend();
 
   const result = engine.getResult();
+  let replay: Uint8Array | null = null;
+  if (recorder) {
+    // The last frame and panels at the end; a match stopped early (stopAtSeconds, an error) is
+    // kept as far as it went, with no result
+    page[PANEL_SELECTORS.banner] = bannerHtml(bf());
+    page[PANEL_SELECTORS.armies] = armiesHtml(bf(), start, who);
+    if (result) recorder.finish(result);
+    else recorder.sample();
+    replay = new Uint8Array(await (await encodeReplay(recorder.replay())).arrayBuffer());
+  }
   const built = log.build(sm, result, error);
   const finalStateHash = stateHash(sm, result);
   engine.setControllers([]); // stops asking; an answer still on its way is dropped
@@ -501,6 +561,8 @@ export async function playMatch(
     sides: { west: d.west, east: d.east },
     code: job.code,
     node: process.version,
+    agentSdk: job.agentSdk,
+    replay: replay ? { bytes: replay.byteLength, frames: recorder!.frameCount } : null,
     aiServer: job.aiServer ? { address: job.aiServer, status: job.aiServerStatus } : null,
     // The trained commanders: the model file each played from, and what it decided
     trained: Object.fromEntries(
@@ -523,7 +585,7 @@ export async function playMatch(
   };
   const out: Record<string, unknown> = { ...built, experiment };
   experiment.outcomeHash = outcomeHash(out);
-  return { log: out, usd: lastSpend };
+  return { log: out, usd: lastSpend, replay };
 }
 
 // --- The worker ---
@@ -531,7 +593,8 @@ if (parentPort && workerData && (workerData as { job?: unknown }).job) {
   const port = parentPort;
   const post = (m: FromWorker) => port.postMessage(m);
   playMatch((workerData as { job: MatchJob }).job, post).then(
-    ({ log, usd }) => post({ type: 'done', log: JSON.stringify(log, null, 2), usd }),
+    ({ log, usd, replay }) =>
+      post({ type: 'done', log: JSON.stringify(log, null, 2), usd, replay }),
     (err: unknown) =>
       post({
         type: 'failed',

@@ -40,7 +40,7 @@ import {
 import type { TrainedModel } from '../src/ai/trained/Model';
 import { ReplayRecorder } from '../src/replay/ReplayRecorder';
 import { encodeReplay, PANEL_SELECTORS } from '../src/replay/Replay';
-import { armiesHtml, armyStart, bannerHtml, type ArmyStart } from './panels';
+import { armiesHtml, armyStart, bannerHtml, type ArmyStart } from '../src/replay/Panels';
 
 export type Side = 'west' | 'east';
 // 'ml': a policy outside gives the orders (step); 'trained': a model file plays by itself, as in

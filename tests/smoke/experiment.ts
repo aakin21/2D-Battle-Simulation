@@ -23,6 +23,7 @@ import { llmSystemPrompt } from '../../src/ai/GameRules';
 import { toAiServer } from '../../experiments/match';
 import { bootstrapMean, newcombe, wilson } from '../../experiments/stats';
 import { checkPlan, PlanError } from '../../experiments/plan';
+import { decodeReplay } from '../../src/replay/Replay';
 
 const HERE = dirname(fileURLToPath(import.meta.url)); // tests/smoke/out
 const REPO = resolve(HERE, '../../..');
@@ -919,6 +920,105 @@ async function main(): Promise<void> {
     const cond = parseCsv(readFileSync(join(a, 'conditions.csv'), 'utf8'))[0];
     const report = readFileSync(join(a, 'report.md'), 'utf8');
     check('36.13 N9 the real rules-vs-rules folder: both pairs are the same battle ("Same battle" 2), the side balance counts 2 battles (not 4), the subject wins half by construction', r.code === 0 && pairs.identical === '2' && sides.battles === '2' && Number(sides.west_wins) + Number(sides.east_wins) + Number(sides.draws) === 2 && cond.decided === '4' && cond.win_rate === '0.5' && report.includes('Same battle'), JSON.stringify({ identical: pairs.identical, battles: sides.battles, decided: cond.decided, win: cond.win_rate }));
+  }
+
+  // 36.21 (2026-12-19): replays of the matches (the plan's `replays`) and the Agent SDK's version
+  {
+    let refused = '';
+    try {
+      checkPlan({ name: 'x', conditions: [{ name: 'r', subject: { commander: 'rules' }, opponent: { commander: 'rules' } }], objectives: ['control'], maps: ['fixed'], timing: 'paused', seeds: [1], replays: 'yes' });
+    } catch (err) {
+      refused = err instanceof PlanError ? err.message : `not a PlanError: ${err}`;
+    }
+    const plain = { name: 'x', conditions: [{ name: 'r', subject: { commander: 'rules' }, opponent: { commander: 'rules' } }], objectives: ['control'], maps: ['fixed'], timing: 'paused' as const, seeds: [1] };
+    check('36.21 V1 the plan\'s replays: true or false (anything else refused, saying so), false when absent', refused.startsWith('replays:') && checkPlan(plain).replays === false && checkPlan({ ...plain, replays: true }).replays === true, refused);
+
+    // The same rules matches without and with replays: the same battles, a replay per match
+    const cond = [{ name: 'rp', subject: { commander: 'rules' }, opponent: { commander: 'rules' } }];
+    const off = writePlan('replays-off', { ...BASE, seeds: [7, 8], conditions: cond });
+    const on = writePlan('replays-on', { ...BASE, seeds: [7, 8], conditions: cond, replays: true });
+    const rOff = await runner('run', [off.file]);
+    const rOn = await runner('run', [on.file]);
+    const fOff = matchFiles(off.out);
+    const fOn = matchFiles(on.out);
+    const replayDir = join(on.out, 'replays');
+    const replayNames = existsSync(replayDir) ? readdirSync(replayDir).sort() : [];
+    const sameBattles = fOn.length === 4 && fOff.length === 4 && fOn.every((f, i) => f.name === fOff[i].name && f.log.experiment.finalStateHash === fOff[i].log.experiment.finalStateHash && f.log.experiment.outcomeHash === fOff[i].log.experiment.outcomeHash && JSON.stringify(stripVolatile(f.log)) === JSON.stringify(stripVolatile(fOff[i].log)));
+    check('36.21 V2 rules matches with replays on: the same files (names, final battlefield, outcome hash, everything but the volatile fields) as with replays off', rOff.code === 0 && rOn.code === 0 && sameBattles);
+    check('36.21 V3 a replay per match, named as its match file (<key>.<hash>.replay), and none without replays (no replays/ folder)', replayNames.length === 4 && replayNames.every((n, i) => n === fOn[i].name.replace(/\.json$/, '.replay')) && !existsSync(join(off.out, 'replays')) && fOff.every((f) => f.log.experiment.replay === null), replayNames.join(' '));
+
+    // Each replay opens as the app opens a file (decodeReplay's checks of the format, the frames
+    // and the units), and shows the match that was played. Its last step cleans the panels' HTML
+    // with the browser's DOMParser (tested in headless Chrome by sec-sanitize.sh); this process has
+    // none, so a stand-in gives every panel back empty, and the panels are read from the file's
+    // own header instead (V5), their class names checked against the cleaner's list.
+    const g = globalThis as any;
+    g.DOMParser ??= class { parseFromString() { return { body: { childNodes: [] } }; } };
+    g.Node ??= { TEXT_NODE: 3, ELEMENT_NODE: 1 };
+    g.document ??= { createElement: () => ({ content: { ownerDocument: { createElement: () => ({ appendChild() {}, innerHTML: '' }) } } }) };
+    const rawPanels = async (bytes: Buffer): Promise<{ t: number; key: string; html: string }[]> => {
+      const raw = new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+      const len = new DataView(raw.buffer).getUint32(0, true);
+      return JSON.parse(new TextDecoder().decode(raw.subarray(4, 4 + len))).panels;
+    };
+    const allowedBlock = /const ALLOWED_CLASSES = new Set\(\[([\s\S]*?)\]\)/.exec(readFileSync(join(REPO, 'src/replay/Replay.ts'), 'utf8'))?.[1] ?? '';
+    const allowed = new Set([...allowedBlock.matchAll(/'([\w-]+)'/g)].map((m) => m[1]));
+    const lines: string[] = [];
+    let opens = replayNames.length === 4;
+    let panelsOk = replayNames.length === 4;
+    for (const f of fOn) {
+      const bytes = readFileSync(join(replayDir, f.name.replace(/\.json$/, '.replay')));
+      try {
+        const rp = await decodeReplay(new Blob([bytes]));
+        const frames = rp.frames;
+        const end = f.log.result?.time ?? NaN;
+        const units = (rp.header.units as unknown[]).length;
+        // The engine's result as the replay keeps it; the match log words it for people
+        const res = rp.header.result as Json;
+        const lr = f.log.result as Json;
+        const sameResult = !!res && (res.winner === null ? null : res.winner === 0 ? 'west' : 'east') === lr.winner && res.reason === lr.reason && res.time === lr.time && res.survivors === lr.unitsLeftOnWinningSide && JSON.stringify(res.scores) === JSON.stringify(lr.points);
+        const ok = sameResult && frames[0].t === 0 && near(frames[frames.length - 1].t, end, 1e-6) && frames.length >= Math.floor(end * 3) && frames.length <= Math.ceil(end * 3) + 2 && rp.header.config.objective === 'control' && rp.header.mapChoice === 'fixed' && units > 80 && f.log.experiment.replay?.bytes === bytes.length && f.log.experiment.replay?.frames === frames.length;
+        if (!ok) opens = false;
+        const panels = await rawPanels(bytes);
+        const banner = panels.filter((x) => x.key === 'banner');
+        const armies = panels.filter((x) => x.key === 'armies');
+        const classes = new Set(panels.flatMap((x) => [...x.html.matchAll(/class="([^"]*)"/g)].flatMap((m) => m[1].split(/\s+/).filter(Boolean))));
+        const unknown = [...classes].filter((c) => !allowed.has(c));
+        const finalPoints = `side-val west-text">${f.log.result.points.friendly}</span>`;
+        if (!(allowed.size > 20 && unknown.length === 0 && banner.length > 100 && armies.length > 10 && armies[0].html.includes('army-who">Rules<') && banner.at(-1)!.html.includes(finalPoints) && panels.at(-1)!.t === end && rp.header.panels.length === panels.length)) panelsOk = false;
+        if (unknown.length) lines.push(`classes not allowed: ${unknown.join(' ')}`);
+        lines.push(`${f.log.experiment.match.key}: ${frames.length} frames to ${end} s, ${units} units, ${banner.length} banners, ${bytes.length} bytes`);
+      } catch (err) {
+        opens = false;
+        panelsOk = false;
+        lines.push(`${f.name}: ${err}`);
+      }
+    }
+    check('36.21 V4 every replay opens with the app\'s decodeReplay: its result is the match\'s, frames 3 a second from 0 to the match\'s end, the units, the map, the size and frames the match file records', opens, lines.join('; '));
+    check('36.21 V5 the replays keep the score and armies panels (once a second and at the end: the last banner shows West\'s final points, the armies who commands), every class name in them one the cleaner keeps', panelsOk);
+
+    // A real-time LLM match: its replay is kept as far as the match went (stopped at 5 s)
+    const rt = writePlan('replays-realtime', { ...BASE, timing: 'realtime', stopAtSeconds: 5, seeds: [5], swapSides: false, replays: true, conditions: [{ name: 'rt', subject: { commander: 'llm', model: 'local:lat300' }, opponent: { commander: 'rules' } }] });
+    const rRt = await runner('run', [rt.file]);
+    const [fRt] = matchFiles(rt.out);
+    let rtOk = false;
+    let rtLine = '';
+    try {
+      const bytes = readFileSync(join(rt.out, 'replays', fRt.name.replace(/\.json$/, '.replay')));
+      const rp = await decodeReplay(new Blob([bytes]));
+      const armies = (await rawPanels(bytes)).filter((x) => x.key === 'armies');
+      rtOk = rRt.code === 0 && rp.header.result === null && rp.header.config.aiTiming === 'realtime' && near(rp.frames.at(-1)!.t, 5, 0.02) && rp.frames.length >= 15 && rp.frames.length <= 17 && armies.length > 0 && armies[0].html.includes('LLM: lat300 (Local)') && fRt.log.experiment.requests.length > 0;
+      rtLine = `${rp.frames.length} frames to ${rp.frames.at(-1)!.t.toFixed(3)} s, result ${rp.header.result}, who: ${/army-who">([^<]*)/.exec(armies[0]?.html ?? '')?.[1]}`;
+    } catch (err) {
+      rtLine = String(err);
+    }
+    check('36.21 V6 a real-time LLM match stopped at 5 s: its replay (no result, real-time timing, frames to 5 s, the LLM side named as the menu names it)', rtOk, rtLine);
+
+    // The Agent SDK installed in the repository, in every match file and in the run's line
+    const pkg = JSON.parse(readFileSync(join(REPO, 'node_modules/@anthropic-ai/claude-agent-sdk/package.json'), 'utf8'));
+    const want = JSON.stringify({ version: pkg.version, claudeCode: pkg.claudeCodeVersion ?? null });
+    const sessions = readFileSync(join(on.out, 'sessions.jsonl'), 'utf8').trim().split('\n').map((l) => JSON.parse(l));
+    check('36.21 V7 every match file and the run\'s sessions.jsonl line record the Agent SDK installed in the repository and the Claude Code version it pins', [...fOn, ...fOff, fRt].every((f) => JSON.stringify(f?.log.experiment.agentSdk) === want) && JSON.stringify(sessions.at(-1).agentSdk) === want, want);
   }
 
   // 36.14 Nothing secret; 36.15 nothing to any host but 127.0.0.1

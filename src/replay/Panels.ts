@@ -1,10 +1,11 @@
-import { wholePoints } from '../src/engine/Objectives';
-import { sideName } from '../src/engine/Sides';
-import { Faction, UnitType, BehaviorState, type IBattlefield } from '../src/types/types';
-import { clock } from '../src/ui/format';
+import { wholePoints } from '../engine/Objectives';
+import { sideName } from '../engine/Sides';
+import { Faction, UnitType, BehaviorState, type IBattlefield } from '../types/types';
+import { clock } from '../ui/format';
 
 // A replay keeps the page's panels as the page drew them (ReplayRecorder.samplePanels), and a
-// match played here has no page. These write the two panels a watcher needs, in the markup of
+// match played without a page (the experiment runner, experiments/match.ts; the training
+// environment, ml/env.ts) has none. These write the two panels a watcher needs, in the markup of
 // the app's own (src/ui/Hud.ts: bannerHtml, armiesHtml), so the replay shows the score.
 
 const FACTIONS = [Faction.FRIENDLY, Faction.ENEMY] as const;
