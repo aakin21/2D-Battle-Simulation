@@ -16,6 +16,7 @@ const MODEL_IDS: Record<ClaudeModel, string> = {
   haiku: 'claude-haiku-5-5',
   sonnet: 'claude-sonnet-5-5',
   opus: 'claude-opus-5-5',
+  fable: 'claude-fable-5-2', // the most capable model, of its own line (no 5.5)
 };
 
 const LASTING = [

@@ -18,10 +18,11 @@ export const COMMANDERS: Commander[] = ['rules', 'llm', 'llm+jev', 'llm+snap', '
 
 export interface SideSpec {
   commander: Commander;
-  // The LLM, as the menu's ids (src/ai/Models.ts): "haiku", "sonnet", "opus", "openrouter:<id>",
-  // "local:<name>", "codex[:<model>]", "gemini:<model>", "cli:<name>". Required for an LLM
-  // commander, refused for "rules". For "trained": the model file (ml/export.py), a path from
-  // the repository's folder; without one, public/models/<the match's objective>.model.
+  // The LLM, as the menu's ids (src/ai/Models.ts): "haiku", "sonnet", "opus", "fable",
+  // "openrouter:<id>", "local:<name>", "codex[:<model>]", "gemini:<model>", "cli:<name>".
+  // Required for an LLM commander, refused for "rules". For "trained": the model file
+  // (ml/export.py), a path from the repository's folder; without one, public/models/<the match's
+  // objective>.model.
   model?: string;
 }
 
@@ -209,7 +210,7 @@ function checkSide(v: unknown, where: string): SideSpec {
   }
   if (!isLlmModel(v.model))
     throw new PlanError(
-      `${where}.model: an LLM model is needed ("haiku", "sonnet", "opus", "openrouter:<id>", "local:<name>", "codex", "codex:<model>", "gemini:<model>", "cli:<name>")`
+      `${where}.model: an LLM model is needed ("haiku", "sonnet", "opus", "fable", "openrouter:<id>", "local:<name>", "codex", "codex:<model>", "gemini:<model>", "cli:<name>")`
     );
   return { commander, model: v.model };
 }
