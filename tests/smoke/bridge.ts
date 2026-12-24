@@ -469,7 +469,7 @@ async function main() {
   opt = sdk.options[0];
   check('C4 key and SDK: claude true; a Claude model answers through the SDK (pinned model, cost from the result)', r.json?.llm?.claude === true && r2.status === 200 && r2.json?.text === 'fake claude: PROMPT C4' && opt?.model === 'claude-sonnet-5-5' && r2.json?.costUsd === 0.002, r2.body);
   check('C5 with the key the Claude Code process gets it (trimmed) as ANTHROPIC_API_KEY, and none of the credentials ranked above it or the claude.ai token (CLAUDE_CODE_USE_BEDROCK, ANTHROPIC_AUTH_TOKEN, CLAUDE_CODE_OAUTH_TOKEN, all set here)', opt?.env?.ANTHROPIC_API_KEY === ANTHROPIC_KEY && !('CLAUDE_CODE_OAUTH_TOKEN' in opt.env) && !('ANTHROPIC_AUTH_TOKEN' in opt.env) && !('CLAUDE_CODE_USE_BEDROCK' in opt.env), Object.keys(opt?.env ?? {}).filter((k) => /ANTHROPIC|CLAUDE/.test(k)).join(','));
-  check('C6 ... the session stays lean as on the dev server (auto memory off, no tools, no settings) and keeps the rest of the environment', opt?.env?.CLAUDE_CODE_DISABLE_AUTO_MEMORY === '1' && Array.isArray(opt?.tools) && opt.tools.length === 0 && Array.isArray(opt?.settingSources) && opt.settingSources.length === 0 && opt.env.PATH === process.env.PATH);
+  check('C6 ... the session stays lean as on the dev server (auto memory off, no tools, no settings, no MCP servers but its own) and keeps the rest of the environment', opt?.env?.CLAUDE_CODE_DISABLE_AUTO_MEMORY === '1' && Array.isArray(opt?.tools) && opt.tools.length === 0 && Array.isArray(opt?.settingSources) && opt.settingSources.length === 0 && opt.strictMcpConfig === true && opt.env.PATH === process.env.PATH);
   sdk = fakeSdk(() => 'none');
   bc = await start({}, sdk.query);
   const m6 = mid();

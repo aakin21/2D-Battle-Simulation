@@ -60,6 +60,8 @@ export class ClaudeSession implements LlmSession {
         systemPrompt,
         tools: [],
         settingSources: [],
+        // No MCP servers either: none is passed, and those of the signed-in account are left out
+        strictMcpConfig: true,
         persistSession: false,
         maxBudgetUsd,
         env: { ...process.env, CLAUDE_CODE_DISABLE_AUTO_MEMORY: '1' },
