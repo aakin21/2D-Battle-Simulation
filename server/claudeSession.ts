@@ -16,6 +16,7 @@ const MODEL_IDS: Record<ClaudeModel, string> = {
   haiku: 'claude-haiku-5-5',
   sonnet: 'claude-sonnet-5-5',
   opus: 'claude-opus-5-5',
+  fable: 'claude-fable-5-2', // the most capable model, of its own line (no 5.5)
 };
 
 const LASTING = [
@@ -59,6 +60,8 @@ export class ClaudeSession implements LlmSession {
         systemPrompt,
         tools: [],
         settingSources: [],
+        // No MCP servers either: none is passed, and those of the signed-in account are left out
+        strictMcpConfig: true,
         persistSession: false,
         maxBudgetUsd,
         env: { ...process.env, CLAUDE_CODE_DISABLE_AUTO_MEMORY: '1' },

@@ -104,16 +104,43 @@ const EXPERIMENTS: Experiment[] = [
   },
   {
     title: 'Experiment 4: real-time decisions',
-    status: 'planned',
-    progress: 'not started',
+    status: 'done',
+    progress: '72 of 72 matches',
     question: 'What does the LLM’s answer time cost when the battle does not wait for it?',
     setup:
-      'The same pairings with the battle running while the LLM thinks: its orders arrive seconds late. Compared with the paused matches above, in which the battle waits for every answer.',
-    rows: [],
-    findings: [],
+      'Sonnet and Haiku against the rules and Haiku against Opus with the battle running while the LLM thinks: its orders arrive seconds late, and a report that comes due while the LLM is still answering is skipped. The same 12 maps, both sides. Compared with the paused matches of Experiments 1 and 2, in which the battle waits for every answer.',
+    rows: [
+      row('Sonnet', 'Rules', 22, 2, 0, 24, [405, 296, 508]),
+      row('Haiku', 'Rules', 19, 5, 0, 24, [336, 235, 430]),
+      row('Haiku', 'Opus', 4, 20, 0, 24, [-174, -252, -106]),
+    ],
+    findings: [
+      'The answer time cost nothing that 24 matches can show. Sonnet won 22 of 24 against the rules, as in the paused matches; Haiku won 19 (paused: 22) and lost 20 of 24 to Opus (paused: 19).',
+      'An order reached the battle about 3 s after its report with Sonnet, 7 s with Opus and 8 s with Haiku on average; the longest wait was 35 s. A report is due every 15 s, so an answer nearly always came before the next one: of the 32 reports of a match Sonnet missed none, Opus 1 and Haiku 3 to 4.',
+      'No request failed in 72 matches, and no match fell more than 0.12 s behind real time.',
+    ],
   },
   {
-    title: 'Experiment 5: LLMs of other providers',
+    title: 'Experiment 5: the most capable model',
+    status: 'done',
+    progress: '48 of 48 matches',
+    question:
+      'Does the most capable model command better than Opus, the strongest of Experiment 2?',
+    setup:
+      'Claude Fable without a decision model against the rules and against Opus. The same 12 maps, both sides, paused timing.',
+    rows: [
+      row('Fable', 'Rules', 23, 1, 0, 24, [639, 548, 715]),
+      row('Fable', 'Opus', 11, 13, 0, 24, [21, -66, 106]),
+    ],
+    findings: [
+      'Against the rules Fable is where Opus is: 23 of 24 with an average lead of 639 points (Opus: 24 of 24 with 702; the intervals overlap).',
+      'Against Opus itself no side is ahead: 11 to 13, an average of +21 points with an interval that includes 0. Of the 12 maps Fable won both matches on 2 and lost both on 3; on the other 7 the same seat won both times.',
+      'The step from Sonnet to Opus showed in the results (Experiment 2); the step from Opus to Fable does not at 24 matches.',
+      'No request failed in 48 matches.',
+    ],
+  },
+  {
+    title: 'Experiment 6: LLMs of other providers',
     status: 'planned',
     progress: 'not started',
     question: 'Do the results hold for models of other companies?',
@@ -144,7 +171,7 @@ const MARGIN_NOTE =
 const LIMITS: string[] = [
   '24 matches per pairing show large differences only. An LLM against itself gave 8 to 16.',
   'The decision models were measured in Experiment 1 only: with them a match sends about a million tokens per side to a paid service, so the later experiments run without them.',
-  'One LLM family and paused timing so far, and the other objectives with Sonnet only; the planned experiments widen these.',
+  'One LLM family so far, real time with three pairings only, and the other objectives with Sonnet only.',
   'A match with an LLM cannot be replayed exactly: the same request can get a different answer.',
 ];
 
@@ -280,7 +307,7 @@ function method(): HTMLElement {
       `Every match is played without a screen by the game’s own engine: ${BATTLE_CONFIG.warriorCount} soldiers and ${BATTLE_CONFIG.heroesPerSide} heroes per side, the Control objective (hold the points A and B, ${CONTROL_TIME_LIMIT / 60} minutes).`,
       'The maps are random and chosen before any AI match: the rules played themselves on 200 maps, and 12 were taken from the balanced, the medium and the lopsided ones.',
       'Each pairing plays every map twice, once from each side, so a map that favours a side favours both commanders once.',
-      'The battle waits while an AI answers (paused timing), so a slow answer costs nothing here.',
+      'The battle waits while an AI answers (paused timing), so a slow answer costs nothing. Experiment 4 is the exception: there the battle runs on.',
       'Every match keeps a log: the settings, the code version, both armies per second, every AI request and its answer.',
     ])
   );

@@ -12,7 +12,14 @@ import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cpus } from 'node:os';
 import { readRuns, statusBody } from '../src/ai/BridgeConnect';
-import { cliToolOf, codexModel, geminiModelId, localModelId, openRouterId } from '../src/ai/Models';
+import {
+  CLAUDE_MODELS,
+  cliToolOf,
+  codexModel,
+  geminiModelId,
+  localModelId,
+  openRouterId,
+} from '../src/ai/Models';
 import { LLM_INTERVAL_SEC } from '../src/ai/LlmController';
 import { JEV_INTERVAL_SEC } from '../src/ai/GameRules';
 import { CONTROL_TIME_LIMIT, MATCH_TIME_LIMIT } from '../src/engine/Rules';
@@ -320,7 +327,7 @@ async function checkServer(origin: string, todo: MatchDef[]): Promise<unknown> {
     const local = localModelId(model);
     const codex = codexModel(model);
     const tool = cliToolOf(model);
-    if (['haiku', 'sonnet', 'opus'].includes(model) && !runs.claude)
+    if ((CLAUDE_MODELS as string[]).includes(model) && !runs.claude)
       problems.add(`${model}: it cannot run Claude (no Agent SDK there)`);
     else if (openRouterId(model) !== null && !runs.openrouter)
       problems.add(`${model}: it has no OPENROUTER_API_KEY`);
