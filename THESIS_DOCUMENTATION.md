@@ -31,6 +31,7 @@ A running record of the project's process: what was built, which decisions were 
 | 2026-11-22 | LLMs without a key paid by the project (D61, D63, D64): local models, Connect with OpenRouter in the browser, the AI bridge with Claude, Codex and Gemini as sessions; a fixed simulation time step (D65, P9 resolved); a new front end (title screen, match setup, tour); in `main` and the demo since 2026-11-22 |
 | 2026-11-22 | A headless experiment runner and its first trial with Claude (R22; the fixed map favours East, P11); the main menu's single Battle entry with a map preview that is the map played |
 | 2026-12-05 | Preparing the experiments: the rulebook's stance without switch conditions (D67), the tactical option list turning with every request (D68), a restated LLM order that leaves the tactical layer's way alone (D69), Snap asked by a versioned id (D70); the side balance of random maps measured (R23) and the experiments' design fixed (D71) |
+| 2026-12-24 | Experiments 4 and 5 complete: real-time AI timing gives the paused results (R24); Claude Fable 5.2 beats the rules as Opus does and is level with Opus (R25) |
 
 ---
 
@@ -1291,6 +1292,60 @@ First trial with the real service, 4 matches of the pilot plan (2026-11-22; cont
 **Conclusion:** random maps with both side assignments, seeds taken on purpose from balanced, medium and lopsided maps, and every result also reported against the rules' baseline of its seed and side (D71). The analysis writes that baseline (`baseline.csv`, `by_baseline.csv`).
 
 **Related:** P11, R19 (how little it takes to flip a battle), R22, D71.
+
+---
+
+### R24: Experiment 4, what the LLM's answer time costs in real time (2026-12-23)
+
+**Question:** In the experiments so far the battle waits for every LLM answer (paused timing, D71). Does the LLM still command as well when the battle runs on while it answers (D4)?
+
+**How:** plan `experiment-4-realtime`: Sonnet against the rules, Haiku against the rules and Haiku against Opus, no tactical layer; control objective (480 s), 150 soldiers a side, the twelve random maps of the paused experiments, both side assignments: 24 matches per pairing, 72 in all, with real-time AI timing and a replay recorded per match. Code `22efd8d`, Agent SDK 0.3.286; played 2026-12-19 to 2026-12-23 on the author's computer. A real-time match is only kept if it was played in real time: a match that fell more than 1 s behind the clock (the computer slept), or in which an LLM answer took more than 60 s or a request failed (the internet connection dropped), was set aside and played again. 16 matches were played again for these reasons, each for a cause outside the game; in the 72 kept matches the largest lag is 0.12 s and the longest answer 35 s. The paused results are those of the same pairings on the same maps (`experiment-1-layers`, `experiment-2-llm-models`).
+
+| Pairing | Real time: won / lost | Real time: average points [95% interval] | Paused: won / lost | Paused: average points [95% interval] |
+|---|---|---|---|---|
+| Sonnet vs rules | 22 / 2 | +405 [296, 508] | 22 / 2 | +332 [220, 454] |
+| Haiku vs rules | 19 / 5 | +336 [235, 430] | 22 / 2 | +439 [302, 563] |
+| Haiku vs Opus | 4 / 20 | −174 [−252, −106] | 5 / 19 | −144 [−249, −36] |
+
+| LLM | Game seconds between a report and its orders (mean) | Longest | Reports skipped per match (of 32) |
+|---|---|---|---|
+| Sonnet | 3.2 | 10.3 | 0 |
+| Opus | 7.0 | 35.3 | 1.4 |
+| Haiku | 7.6 to 7.9 | 27.4 | 3.1 to 4.0 |
+
+**Findings:**
+- ✅ No pairing's result differs from its paused result by more than the intervals allow: the same winners, and every real-time interval overlaps the paused one. Sonnet against itself gave 8 to 16 at 24 matches (Experiment 1), so Haiku's 19 instead of 22 wins is inside the noise.
+- ✅ Orders arrive 3 to 8 s after their report on average. A report is due every 15 s (D50), so an answer nearly always comes before the next report; when it does not, that report is skipped: never for Sonnet, 1 to 4 times in a match for Opus and Haiku.
+- ⚠️ Haiku, the smallest model, is not the fastest here: its answers took longer than Sonnet's and as long as Opus's, so the experiment does not show a small fast model against a large slow one.
+- ⚠️ A real-time match cannot be repeated (answer times vary, R22); the replays are its record.
+- ✅ No request failed and no layer stopped in the 72 kept matches.
+
+**Conclusion:** at a report every 15 s and answers of 3 to 8 s, real time costs the LLM nothing that 24 matches per pairing can show. The paused results stand for real-time play at this rhythm; a shorter report interval or a slower model would have to be measured again.
+
+**Related:** D4, D50, D71, R22.
+
+---
+
+### R25: Experiment 5, does the most capable model command better? (2026-12-24)
+
+**Question:** Opus was the strongest of the three Claude models of D44 (`experiment-2-llm-models`). Does Claude Fable 5.2, the most capable Claude model, command better still?
+
+**How:** Fable was added as a fourth Claude model for this experiment (the AI server, Match setup, the experiment runner; it needs Agent SDK 0.3.290). Plan `experiment-5-fable-clean`: Fable against the rules and Fable against Opus, no tactical layer; control objective (480 s), 150 soldiers a side, the same twelve random maps, both side assignments, paused AI timing: 24 matches per pairing, 48 in all. Code `7906e2f`, Agent SDK 0.3.290; played 2026-12-23 to 2026-12-24. The account's usage limit ran out twice during the run; the 2 matches in which an LLM was refused were set aside and played again.
+
+| Pairing | Won / lost | Average points [95% interval] | Maps won from both sides / lost from both / the same seat won both |
+|---|---|---|---|
+| Fable vs rules | 23 / 1 | +639 [548, 715] | 11 / 0 / 1 |
+| Fable vs Opus | 11 / 13 | +21 [−66, 106] | 2 / 3 / 7 |
+
+**Findings:**
+- ✅ Fable beats the rules as clearly as Opus did (Opus: 24 / 0, +702 [651, 744]; the intervals overlap).
+- ⚠️ Against Opus no side is ahead: 11 to 13, and the interval of the average point difference includes 0. On 7 of the 12 maps the seat decided both matches, not the commander.
+- ⚠️ The step from Sonnet to Opus showed in the results (Sonnet 3, Opus 21 of 24); the step from Opus to Fable does not at 24 matches. Either the two command equally well in this game, or the difference is smaller than this experiment can show.
+- ✅ Fable's median answer took 4.7 s against the rules and 9.5 s against Opus, Opus's 7.0 s; no request failed in the 48 kept matches.
+
+**Conclusion:** a more capable model is not a better commander here beyond Opus. What limits the result at that level is more likely the game (the map and the seat, the orders available, the rule layer that carries them out) than the model.
+
+**Related:** D44, D71, R23, R24.
 
 ## Problems log
 

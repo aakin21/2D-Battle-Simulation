@@ -1,15 +1,16 @@
 // The models a side can be commanded by. Shared by the menu, the AI panel, the match log and the
 // dev server (server/llmPlugin.ts), so a model has one id and one label everywhere.
 
-// Strategic layer (D29, D44, D52). The Claude models run through the Agent SDK on the author's
-// own login; "openrouter:<id>" runs the OpenRouter model <id> with OPENROUTER_API_KEY, for the
+// Strategic layer (D29, D44, D52). The Claude models (Haiku, Sonnet and Opus 5.5, and Fable 5.2,
+// the most capable, added for its experiment) run through the Agent SDK on the author's own
+// login; "openrouter:<id>" runs the OpenRouter model <id> with OPENROUTER_API_KEY, for the
 // comparison of LLMs of different companies (D52), where every compared model, Claude included,
 // goes through OpenRouter. "local:<name>" runs the model <name> on the user's own computer, or any
 // OpenAI-compatible chat API, at the dev server's LOCAL_LLM_URL. "codex[:<model>]" runs OpenAI's
 // Codex through its SDK and "gemini:<model>" Google's Gemini through its Interactions API, each a
 // session per side and match as Claude's; "cli:<name>" a command-line tool of the server's own
 // settings.
-export type ClaudeModel = 'haiku' | 'sonnet' | 'opus';
+export type ClaudeModel = 'haiku' | 'sonnet' | 'opus' | 'fable';
 export type LlmModel =
   | ClaudeModel
   | `openrouter:${string}`
@@ -19,7 +20,7 @@ export type LlmModel =
   | `gemini:${string}`
   | `cli:${string}`;
 
-export const CLAUDE_MODELS: ClaudeModel[] = ['haiku', 'sonnet', 'opus'];
+export const CLAUDE_MODELS: ClaudeModel[] = ['haiku', 'sonnet', 'opus', 'fable'];
 
 interface OpenRouterModel {
   id: string; // OpenRouter's model id

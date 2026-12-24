@@ -18,10 +18,11 @@ export const COMMANDERS: Commander[] = ['rules', 'llm', 'llm+jev', 'llm+snap', '
 
 export interface SideSpec {
   commander: Commander;
-  // The LLM, as the menu's ids (src/ai/Models.ts): "haiku", "sonnet", "opus", "openrouter:<id>",
-  // "local:<name>", "codex[:<model>]", "gemini:<model>", "cli:<name>". Required for an LLM
-  // commander, refused for "rules". For "trained": the model file (ml/export.py), a path from
-  // the repository's folder; without one, public/models/<the match's objective>.model.
+  // The LLM, as the menu's ids (src/ai/Models.ts): "haiku", "sonnet", "opus", "fable",
+  // "openrouter:<id>", "local:<name>", "codex[:<model>]", "gemini:<model>", "cli:<name>".
+  // Required for an LLM commander, refused for "rules". For "trained": the model file
+  // (ml/export.py), a path from the repository's folder; without one, public/models/<the match's
+  // objective>.model.
   model?: string;
 }
 
@@ -72,6 +73,10 @@ export interface Plan {
   // the results folder). Required when a condition uses an AI layer; null: no cap.
   spendCapUsd?: number | null;
   maxMatches?: number | null; // play only the plan's first N matches (in plan order)
+  // Keep a replay of every match played, the file the app opens (Open a replay file…), in the
+  // results folder's replays/ (default false). Meant for real-time matches: when their answers
+  // came is part of the battle. Recording only reads the battlefield: the match is the same
+  replays?: boolean;
   out?: string; // the results folder (default experiments/results/<name>)
   estimates?: Estimates; // for --dry-run only
 }
@@ -205,7 +210,7 @@ function checkSide(v: unknown, where: string): SideSpec {
   }
   if (!isLlmModel(v.model))
     throw new PlanError(
-      `${where}.model: an LLM model is needed ("haiku", "sonnet", "opus", "openrouter:<id>", "local:<name>", "codex", "codex:<model>", "gemini:<model>", "cli:<name>")`
+      `${where}.model: an LLM model is needed ("haiku", "sonnet", "opus", "fable", "openrouter:<id>", "local:<name>", "codex", "codex:<model>", "gemini:<model>", "cli:<name>")`
     );
   return { commander, model: v.model };
 }
@@ -232,6 +237,7 @@ export function checkPlan(raw: unknown): Plan {
     'parallel',
     'spendCapUsd',
     'maxMatches',
+    'replays',
     'out',
     'estimates',
   ]);
@@ -297,6 +303,8 @@ export function checkPlan(raw: unknown): Plan {
 
   if (raw.swapSides !== undefined && typeof raw.swapSides !== 'boolean')
     throw new PlanError('swapSides: true or false');
+  if (raw.replays !== undefined && typeof raw.replays !== 'boolean')
+    throw new PlanError('replays: true or false');
   const ai = conditions.some((c) => usesAi(c.subject) || usesAi(c.opponent));
   if (ai && raw.spendCapUsd === undefined)
     throw new PlanError(
@@ -350,6 +358,7 @@ export function checkPlan(raw: unknown): Plan {
       raw.maxMatches === undefined || raw.maxMatches === null
         ? null
         : wholeNumber(raw.maxMatches, 'maxMatches', 1, 10_000_000),
+    replays: raw.replays ?? false,
     ...(raw.out !== undefined ? { out: raw.out as string } : {}),
     estimates,
   };

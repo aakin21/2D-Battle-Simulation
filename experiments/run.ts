@@ -12,7 +12,14 @@ import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cpus } from 'node:os';
 import { readRuns, statusBody } from '../src/ai/BridgeConnect';
-import { cliToolOf, codexModel, geminiModelId, localModelId, openRouterId } from '../src/ai/Models';
+import {
+  CLAUDE_MODELS,
+  cliToolOf,
+  codexModel,
+  geminiModelId,
+  localModelId,
+  openRouterId,
+} from '../src/ai/Models';
 import { LLM_INTERVAL_SEC } from '../src/ai/LlmController';
 import { JEV_INTERVAL_SEC } from '../src/ai/GameRules';
 import { CONTROL_TIME_LIMIT, MATCH_TIME_LIMIT } from '../src/engine/Rules';
@@ -36,6 +43,8 @@ import {
   MEASURED_COLUMNS,
   readMatchFiles,
   removeLeftovers,
+  REPLAYS_DIR,
+  replayFileName,
   ROLES,
   toCsv,
   writeAtomic,
@@ -129,6 +138,27 @@ function codeVersion(): MatchJob['code'] {
     dirty: (git(['status', '--porcelain', '--untracked-files=no']) ?? '') !== '',
     bundle,
   };
+}
+
+// The Claude Agent SDK installed in this repository, and the Claude Code version it pins (its
+// package.json's claudeCodeVersion): what the AI server started from this checkout runs the
+// Claude models with. Null when it is not installed here.
+function agentSdkVersion(): MatchJob['agentSdk'] {
+  try {
+    const pkg = JSON.parse(
+      readFileSync(
+        join(REPO_ROOT, 'node_modules', '@anthropic-ai', 'claude-agent-sdk', 'package.json'),
+        'utf8'
+      )
+    ) as { version?: unknown; claudeCodeVersion?: unknown };
+    if (typeof pkg.version !== 'string') return null;
+    return {
+      version: pkg.version,
+      claudeCode: typeof pkg.claudeCodeVersion === 'string' ? pkg.claudeCodeVersion : null,
+    };
+  } catch {
+    return null;
+  }
 }
 
 // --- Estimates (--dry-run) ---
@@ -297,7 +327,7 @@ async function checkServer(origin: string, todo: MatchDef[]): Promise<unknown> {
     const local = localModelId(model);
     const codex = codexModel(model);
     const tool = cliToolOf(model);
-    if (['haiku', 'sonnet', 'opus'].includes(model) && !runs.claude)
+    if ((CLAUDE_MODELS as string[]).includes(model) && !runs.claude)
       problems.add(`${model}: it cannot run Claude (no Agent SDK there)`);
     else if (openRouterId(model) !== null && !runs.openrouter)
       problems.add(`${model}: it has no OPENROUTER_API_KEY`);
@@ -400,7 +430,9 @@ async function main(): Promise<number> {
   }
 
   ensureDir(join(x.out, MATCHES_DIR));
+  if (x.plan.replays) ensureDir(join(x.out, REPLAYS_DIR));
   const code = codeVersion();
+  const agentSdk = agentSdkVersion();
   const aiTodo = todo.some((m) => usesAi(m.west) || usesAi(m.east));
   const status = aiTodo && x.aiServer ? await checkServer(x.aiServer, todo) : null;
   if (aiTodo) console.log(`AI server ${x.aiServer}: reached`);
@@ -410,6 +442,7 @@ async function main(): Promise<number> {
     planFile: x.file,
     code,
     node: process.version,
+    agentSdk,
     aiServer: x.aiServer,
     aiServerStatus: status,
     parallel,
@@ -502,6 +535,8 @@ async function main(): Promise<number> {
       plan: { name: x.plan.name, hash: x.hash, file: x.file },
       code,
       aiServerStatus: status,
+      replay: x.plan.replays === true,
+      agentSdk,
     };
     const worker = new Worker(WORKER, { workerData: { job } });
     const r: Running = { def: d, worker, spent: 0, t: 0, started: Date.now() };
@@ -527,6 +562,9 @@ async function main(): Promise<number> {
       else if (m.type === 'done') {
         over = true;
         const log = JSON.parse(m.log) as Json;
+        // The replay first: a match's file means its replay is there too
+        if (m.replay)
+          writeAtomic(join(x.out, REPLAYS_DIR, replayFileName(d.key, d.hash)), m.replay);
         writeAtomic(join(x.out, MATCHES_DIR, matchFileName(d.key, d.hash)), m.log);
         running.delete(d.key);
         played++;

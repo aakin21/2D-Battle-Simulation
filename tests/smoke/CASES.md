@@ -715,3 +715,14 @@ The title screen (the "main menu") has one battle entry, Battle (`#title-battle`
 | 40.6 | Experiments | Rules against rules on 200 random maps (R23) | `plans/balance.json`, from `95658fd` | West 103, East 96, 1 draw; the run before the commits gave the same numbers |
 | 40.7 | Tests | `frontend.ts` L1 failed on `main` (it expected the Trained button of the D66 branch) | `frontend.ts` | Accepts the labels with or without Trained |
 
+
+## Real-time experiment: replays and the Agent SDK's version (2026-12-19, branch `feature/realtime-prep`, not committed)
+
+| # | Area | Case | Test | Outcome |
+|---|---|---|---|---|
+| 41.1 | Experiments | The plan's `replays` (default false; anything but true/false refused): a `.replay` per match in `replays/`, named as its match file, written before it; the app's own `ReplayRecorder` with the score and armies panels (`src/replay/Panels.ts`, moved from `ml/`) | `experiment.ts` 36.21 V1, V3 | Pass |
+| 41.2 | Experiments | Recording changes no match: rules matches with replays on and off give the same files but for the volatile fields (final battlefield, outcome hash) | `experiment.ts` 36.21 V2 | Pass |
+| 41.3 | Experiments | Each replay opens with `decodeReplay` (result, frames 3 a second from 0 to the end, units, map, the size and frames the match file records); its panels' class names all kept by the cleaner. The cleaner itself needs a browser DOM: a stand-in gives the panels back empty, they are read from the file's header | `experiment.ts` 36.21 V4, V5 | Pass. Not opened in the browser |
+| 41.4 | Experiments | A real-time LLM match stopped at 5 s: replay to 5 s, no result, real-time timing, the LLM side named as the menu names it | `experiment.ts` 36.21 V6 | Pass |
+| 41.5 | Experiments | `agentSdk` (the installed SDK, 0.3.286, and the Claude Code it pins, 2.1.286) in every match file and in `sessions.jsonl` | `experiment.ts` 36.21 V7 | Pass. Experiments 1 to 3 ran with the same `node_modules` (unchanged since 2026-10-10), so with the same versions |
+| 41.6 | ML | `ml/env.ts` imports the panels from `src/replay/Panels.ts` | `npm run ml:check` | Pass |
