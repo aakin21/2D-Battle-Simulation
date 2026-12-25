@@ -123,20 +123,23 @@ const EXPERIMENTS: Experiment[] = [
   {
     title: 'Experiment 5: the most capable model',
     status: 'done',
-    progress: '48 of 48 matches',
+    progress: '96 of 96 matches',
     question:
       'Does the most capable model command better than Opus, the strongest of Experiment 2?',
     setup:
-      'Claude Fable without a decision model against the rules and against Opus. The same 12 maps, both sides, paused timing.',
+      'Claude Fable without a decision model against the rules and against each of the three models of Experiment 2. The same 12 maps, both sides, paused timing.',
     rows: [
       row('Fable', 'Rules', 23, 1, 0, 24, [639, 548, 715]),
       row('Fable', 'Opus', 11, 13, 0, 24, [21, -66, 106]),
+      row('Fable', 'Sonnet', 23, 1, 0, 24, [235, 162, 304]),
+      row('Fable', 'Haiku', 22, 2, 0, 24, [253, 178, 337]),
     ],
     findings: [
       'Against the rules Fable is where Opus is: 23 of 24 with an average lead of 639 points (Opus: 24 of 24 with 702; the intervals overlap).',
       'Against Opus itself no side is ahead: 11 to 13, an average of +21 points with an interval that includes 0. Of the 12 maps Fable won both matches on 2 and lost both on 3; on the other 7 the same seat won both times.',
+      'Sonnet and Haiku it beats clearly: 23 of 24 and 22 of 24, and on no map did it lose both matches. Opus beat the same two about as often (21 and 19 of 24).',
       'The step from Sonnet to Opus showed in the results (Experiment 2); the step from Opus to Fable does not at 24 matches.',
-      'No request failed in 48 matches.',
+      'No request failed in 96 matches.',
     ],
   },
   {
