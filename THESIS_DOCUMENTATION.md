@@ -32,6 +32,7 @@ A running record of the project's process: what was built, which decisions were 
 | 2026-11-22 | A headless experiment runner and its first trial with Claude (R22; the fixed map favours East, P11); the main menu's single Battle entry with a map preview that is the map played |
 | 2026-12-05 | Preparing the experiments: the rulebook's stance without switch conditions (D67), the tactical option list turning with every request (D68), a restated LLM order that leaves the tactical layer's way alone (D69), Snap asked by a versioned id (D70); the side balance of random maps measured (R23) and the experiments' design fixed (D71) |
 | 2026-12-24 | Experiments 4 and 5 complete: real-time AI timing gives the paused results (R24); Claude Fable 5.2 beats the rules as Opus does and is level with Opus (R25) |
+| 2026-12-25 | Experiment 5 extended: Fable against Sonnet and against Haiku, 23 and 22 of 24 (R25) |
 
 ---
 
@@ -1336,12 +1337,17 @@ First trial with the real service, 4 matches of the pilot plan (2026-11-22; cont
 |---|---|---|---|
 | Fable vs rules | 23 / 1 | +639 [548, 715] | 11 / 0 / 1 |
 | Fable vs Opus | 11 / 13 | +21 [−66, 106] | 2 / 3 / 7 |
+| Fable vs Sonnet | 23 / 1 | +235 [162, 304] | 11 / 0 / 1 |
+| Fable vs Haiku | 22 / 2 | +253 [178, 337] | 10 / 0 / 2 |
+
+The last two rows are a second plan, `experiment-5b-fable-models`, of the same form (24 matches per pairing, 48 in all), played 2026-12-24 to 2026-12-25 with code `f9029c6`. Its last 14 matches were first played while the computer was asleep and got no answer from either model; by the rule of R24 they were set aside and played again.
 
 **Findings:**
 - ✅ Fable beats the rules as clearly as Opus did (Opus: 24 / 0, +702 [651, 744]; the intervals overlap).
 - ⚠️ Against Opus no side is ahead: 11 to 13, and the interval of the average point difference includes 0. On 7 of the 12 maps the seat decided both matches, not the commander.
 - ⚠️ The step from Sonnet to Opus showed in the results (Sonnet 3, Opus 21 of 24); the step from Opus to Fable does not at 24 matches. Either the two command equally well in this game, or the difference is smaller than this experiment can show.
-- ✅ Fable's median answer took 4.7 s against the rules and 9.5 s against Opus, Opus's 7.0 s; no request failed in the 48 kept matches.
+- ✅ Sonnet and Haiku lose to Fable clearly, and on no map did Fable lose both matches. Opus beat the same two about as often (Sonnet 21 of 24 in `experiment-2-llm-models`, Haiku 19 of 24), so these two pairings do not separate Fable from Opus either.
+- ✅ Fable's median answer took 4.7 s against the rules, 9.5 s against Opus, 5.3 s against Sonnet and 6.2 s against Haiku; Opus's 7.0 s, Sonnet's 3.6 s, Haiku's 4.4 s. No request failed in the 96 kept matches.
 
 **Conclusion:** a more capable model is not a better commander here beyond Opus. What limits the result at that level is more likely the game (the map and the seat, the orders available, the rule layer that carries them out) than the model.
 
