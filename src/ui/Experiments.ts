@@ -68,21 +68,26 @@ const EXPERIMENTS: Experiment[] = [
   {
     title: 'Experiment 2: the LLM models',
     status: 'done',
-    progress: '120 matches',
-    question: 'Does a larger LLM command better than a smaller one?',
+    progress: '216 matches',
+    question: 'Does a larger or more capable LLM command better than a smaller one?',
     setup:
-      'Claude Haiku, Sonnet and Opus without a decision model: Haiku and Opus against the rules (Sonnet’s matches are Experiment 1’s), and the three against each other. The same 12 maps, both sides.',
+      'Claude Haiku, Sonnet, Opus and Fable without a decision model: Haiku, Opus and Fable against the rules (Sonnet’s matches are Experiment 1’s), and the four against each other. The same 12 maps, both sides. Fable’s 96 matches were played after the other 120, with the same game and settings.',
     rows: [
       row('Haiku', 'Rules', 22, 2, 0, 24, [439, 302, 563]),
       row('Opus', 'Rules', 24, 0, 0, 24, [702, 651, 744]),
       row('Haiku', 'Sonnet', 13, 11, 0, 24, [47, 1, 97]),
       row('Sonnet', 'Opus', 3, 21, 0, 24, [-237, -306, -161]),
       row('Haiku', 'Opus', 5, 19, 0, 24, [-144, -249, -36]),
+      row('Fable', 'Rules', 23, 1, 0, 24, [639, 548, 715]),
+      row('Fable', 'Haiku', 22, 2, 0, 24, [253, 178, 337]),
+      row('Fable', 'Sonnet', 23, 1, 0, 24, [235, 162, 304]),
+      row('Fable', 'Opus', 11, 13, 0, 24, [21, -66, 106]),
     ],
     findings: [
-      'Opus is the strongest: it won all 24 matches against the rules, by about twice the points of Haiku and Sonnet, and 21 and 19 of 24 against Sonnet and Haiku.',
-      'Haiku and Sonnet cannot be told apart: 13 to 11, and both win 22 of 24 against the rules. The smaller model is not the weaker commander here.',
-      'No request failed in 120 matches.',
+      'Opus and Fable are the strongest: Opus won all 24 matches against the rules and Fable 23, by about one and a half times the points of Haiku and Sonnet, and each won 19 to 23 of 24 against Sonnet and Haiku.',
+      'Opus and Fable cannot be told apart: 13 to 11 for Opus, an average of +21 points for Fable with an interval that includes 0. Of the 12 maps Fable won both matches on 2 and lost both on 3; on the other 7 the same seat won both times. The step from Sonnet to Opus shows in the results; the step from Opus to Fable, the most capable model, does not at 24 matches.',
+      'Haiku and Sonnet cannot be told apart either: 13 to 11, and both win 22 of 24 against the rules. The smaller model is not the weaker commander here.',
+      'No request failed in 216 matches.',
     ],
   },
   {
@@ -121,49 +126,13 @@ const EXPERIMENTS: Experiment[] = [
     ],
   },
   {
-    title: 'Experiment 5: the most capable model',
-    status: 'done',
-    progress: '96 of 96 matches',
-    question:
-      'Does the most capable model command better than Opus, the strongest of Experiment 2?',
-    setup:
-      'Claude Fable without a decision model against the rules and against each of the three models of Experiment 2. The same 12 maps, both sides, paused timing.',
-    rows: [
-      row('Fable', 'Rules', 23, 1, 0, 24, [639, 548, 715]),
-      row('Fable', 'Opus', 11, 13, 0, 24, [21, -66, 106]),
-      row('Fable', 'Sonnet', 23, 1, 0, 24, [235, 162, 304]),
-      row('Fable', 'Haiku', 22, 2, 0, 24, [253, 178, 337]),
-    ],
-    findings: [
-      'Against the rules Fable is where Opus is: 23 of 24 with an average lead of 639 points (Opus: 24 of 24 with 702; the intervals overlap).',
-      'Against Opus itself no side is ahead: 11 to 13, an average of +21 points with an interval that includes 0. Of the 12 maps Fable won both matches on 2 and lost both on 3; on the other 7 the same seat won both times.',
-      'Sonnet and Haiku it beats clearly: 23 of 24 and 22 of 24, and on no map did it lose both matches. Opus beat the same two about as often (21 and 19 of 24).',
-      'The step from Sonnet to Opus showed in the results (Experiment 2); the step from Opus to Fable does not at 24 matches.',
-      'No request failed in 96 matches.',
-    ],
-  },
-  {
-    title: 'Experiment 6: LLMs of other providers',
+    title: 'Experiment 5: LLMs of other providers',
     status: 'planned',
     progress: 'not started',
     question: 'Do the results hold for models of other companies?',
     setup: 'Models reached through OpenRouter and local models against the rules and each other.',
     rows: [],
     findings: [],
-  },
-  {
-    title: 'Beside the thesis: a trained commander',
-    status: 'planned',
-    progress: 'trained, not yet compared',
-    question:
-      'Can a small model trained on this game alone take the place of both the LLM and the decision model?',
-    setup:
-      'Two small networks of about 790,000 numbers together (the file is 3 MB and runs in the page): a planner after every report and a tactician every 4 seconds. Trained by reinforcement learning against the rules only, on one computer: 8,436 matches for Control (100 minutes), 16,120 for Base (169 minutes). Match setup offers it as Trained.',
-    rows: [],
-    findings: [
-      'It won 99% of its last 200 training matches against the rules in Control. It has never played an LLM or itself, so nothing is claimed about those yet.',
-      'An exploration outside the thesis’s scope: nothing in the experiments above depends on it.',
-    ],
   },
 ];
 

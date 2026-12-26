@@ -31,8 +31,8 @@ A running record of the project's process: what was built, which decisions were 
 | 2026-11-22 | LLMs without a key paid by the project (D61, D63, D64): local models, Connect with OpenRouter in the browser, the AI bridge with Claude, Codex and Gemini as sessions; a fixed simulation time step (D65, P9 resolved); a new front end (title screen, match setup, tour); in `main` and the demo since 2026-11-22 |
 | 2026-11-22 | A headless experiment runner and its first trial with Claude (R22; the fixed map favours East, P11); the main menu's single Battle entry with a map preview that is the map played |
 | 2026-12-05 | Preparing the experiments: the rulebook's stance without switch conditions (D67), the tactical option list turning with every request (D68), a restated LLM order that leaves the tactical layer's way alone (D69), Snap asked by a versioned id (D70); the side balance of random maps measured (R23) and the experiments' design fixed (D71) |
-| 2026-12-24 | Experiments 4 and 5 complete: real-time AI timing gives the paused results (R24); Claude Fable 5.2 beats the rules as Opus does and is level with Opus (R25) |
-| 2026-12-25 | Experiment 5 extended: Fable against Sonnet and against Haiku, 23 and 22 of 24 (R25) |
+| 2026-12-24 | Experiment 4 complete: real-time AI timing gives the paused results (R24). Experiment 2 extended with Claude Fable 5.2: it beats the rules as Opus does and is level with Opus (R25) |
+| 2026-12-25 | Fable against Sonnet and against Haiku, 23 and 22 of 24 (R25). The Experiments page shows Fable's matches in Experiment 2's table, as its fourth model |
 
 ---
 
@@ -1327,7 +1327,7 @@ First trial with the real service, 4 matches of the pilot plan (2026-11-22; cont
 
 ---
 
-### R25: Experiment 5, does the most capable model command better? (2026-12-24)
+### R25: Experiment 2 extended, does the most capable model command better? (2026-12-24)
 
 **Question:** Opus was the strongest of the three Claude models of D44 (`experiment-2-llm-models`). Does Claude Fable 5.2, the most capable Claude model, command better still?
 
