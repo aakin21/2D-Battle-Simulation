@@ -34,6 +34,7 @@ A running record of the project's process: what was built, which decisions were 
 | 2026-12-24 | Experiment 4 complete: real-time AI timing gives the paused results (R24). Experiment 2 extended with Claude Fable 5.2: it beats the rules as Opus does and is level with Opus (R25) |
 | 2026-12-25 | Fable against Sonnet and against Haiku, 23 and 22 of 24 (R25). The Experiments page shows Fable's matches in Experiment 2's table, as its fourth model |
 | 2026-12-28 | 72 more matches on new maps for the three pairings without a leader: Fable and Opus stay level (22 to 26 over 48), Haiku leads Sonnet (30 to 18), Sonnet against itself 30 to 42 over 72 (R26) |
+| 2026-12-29 | Experiments 1 to 3 written into the log as R27 to R29 (played 2026-12-05 to 2026-12-19) |
 
 ---
 
@@ -1377,6 +1378,78 @@ The intervals over all maps are computed as the experiment analysis computes the
 **Conclusion:** doubling the matches settled one of the three questions in each direction: Fable and Opus are level in this game, Haiku is at least Sonnet's equal, and a model against itself can show 8 to 16 by chance. Differences of that size between two pairings of 24 matches are not findings.
 
 **Related:** D44, D71, R24, R25.
+
+### R27: Experiment 1, what the LLM and the decision models add (played 2026-12-05 to 2026-12-08)
+
+Written on 2026-12-29; R27 to R29 record the three experiments that were played before R24.
+
+**Question:** does an LLM command the heroes better than the built-in rules, and what does a decision model for each hero (Jev or Snap) add to it?
+
+**How:** plan `experiment-1-layers` by the design of D71: one LLM (Claude Sonnet) alone, with Jev and with Snap, each against the rule heroes and against each other; Sonnet against itself as the measure of noise; the rules against themselves as each map's baseline. Control objective (480 s), 150 soldiers a side, random maps, both side assignments, paused AI timing. D71's six seeds were doubled on 2026-12-05 with the next two of each kind (balanced 1009, 1024, 1026, 1029; medium 1000, 1003, 1004, 1005; lopsided 1001, 1002, 1007, 1008): 24 matches per pairing, 192 in all, 168 of them with an LLM. Code: tag `experiment-1` (`23b1f5e`). Sonnet against itself was then played on twelve more seeds (`experiment-1b-sonnet-mirror`, 2026-12-08); its third set is R26.
+
+| Pairing | Won / lost / drawn | Average points [95% interval] | Maps won from both sides |
+|---|---|---|---|
+| Sonnet vs rules | 22 / 2 / 0 | +332 [220, 454] | 10 of 12 |
+| Sonnet + Jev vs rules | 21 / 3 / 0 | +417 [310, 517] | 9 of 12 |
+| Sonnet + Snap vs rules | 21 / 3 / 0 | +389 [284, 469] | 9 of 12 |
+| Sonnet + Jev vs Sonnet | 9 / 14 / 1 | +2 [−53, 56] | 0 |
+| Sonnet + Snap vs Sonnet | 15 / 9 / 0 | +64 [−24, 139] | 4 |
+| Sonnet + Jev vs Sonnet + Snap | 14 / 10 / 0 | +34 [−52, 134] | 3 |
+| Sonnet vs Sonnet | 8 / 16 / 0 | −81 [−159, −8] | 1 |
+| Sonnet vs Sonnet, twelve more maps | 9 / 15 / 0 | −21 [−78, 34] | 1 |
+
+**Findings:**
+- ✅ The LLM beats the rules in every form: 21 or 22 of 24. On the eight map sides where the rules lose to the rules on the other side (by 402 points on average), Sonnet alone won all eight, by 330 points on average: it turns a losing start around.
+- ⚠️ What the decision models add could not be measured. Against the rules the three forms are within each other's intervals (the paired difference of Sonnet alone and Sonnet + Jev is −85 points [−209, 30]). Head to head, Sonnet + Jev against Sonnet is level, Sonnet + Snap against Sonnet leans to Snap with an interval that includes 0, and Jev against Snap is level.
+- ⚠️ Sonnet against itself ended 8 to 16 with an interval below 0, although the two sides are the same commander. A difference of that size is therefore noise at 24 matches, and no difference between the three forms is larger than it. R26 gives the measure over 72 matches.
+- ✅ No request failed in 192 matches. Median answer times: Sonnet 3.1 to 3.5 s, Jev 0.25 s, Snap 0.36 to 0.40 s; Snap's slowest answers took over 15 s, Jev's never over 1.3 s.
+
+**Conclusion:** the strategic LLM is what beats the rules. The tactical layer on top of it changes the result by less than the experiment can tell from chance, at a cost of about a million tokens per side and match to a paid service; the later experiments therefore run without it.
+
+**Related:** D60, D68, D71, R23, R26.
+
+### R28: Experiment 2, does a larger LLM command better? (played 2026-12-06 to 2026-12-08)
+
+**Question:** the three Claude models of D44 differ in size, speed and price. Does the larger one command better?
+
+**How:** plan `experiment-2-llm-models`: Haiku and Opus against the rules (Sonnet's matches against the rules are Experiment 1's), and the three against each other, no tactical layer. The same twelve maps and settings as R27, paused AI timing: 24 matches per pairing, 120 in all. Code: tag `experiment-1`. Fable was added later as a fourth model (R25), and two pairings were played on twelve more maps (R26).
+
+| Pairing | Won / lost | Average points [95% interval] | Maps won from both sides |
+|---|---|---|---|
+| Haiku vs rules | 22 / 2 | +439 [302, 563] | 10 of 12 |
+| Opus vs rules | 24 / 0 | +702 [651, 744] | 12 of 12 |
+| Haiku vs Sonnet | 13 / 11 | +47 [1, 97] | 2 |
+| Sonnet vs Opus | 3 / 21 | −237 [−306, −161] | 0 |
+| Haiku vs Opus | 5 / 19 | −144 [−249, −36] | 0 |
+
+**Findings:**
+- ✅ Opus is clearly the strongest of the three: it won every match against the rules, with a lead of 702 points against Haiku's 439 (the paired difference is 263 points [139, 403]), and 21 and 19 of 24 against Sonnet and Haiku.
+- ⚠️ Haiku and Sonnet are not in the order of their size: 13 to 11 for Haiku, and both win 22 of 24 against the rules. On twelve more maps Haiku led 17 to 7 (R26).
+- ✅ No request failed in 120 matches. Median answer times: Sonnet 3.2 to 3.4 s, Opus 4.1 to 5.7 s, Haiku 4.8 to 5.4 s; the smallest model was not the fastest here.
+
+**Conclusion:** model capability shows in the game between Sonnet and Opus and not between Haiku and Sonnet. With R25 (Fable level with Opus) the picture is a step, not a slope: two groups, Haiku and Sonnet below, Opus and Fable above.
+
+**Related:** D44, D71, R25, R26, R27.
+
+### R29: Experiment 3, does the LLM's lead hold in the other objectives? (played 2026-12-19)
+
+**Question:** Experiments 1 and 2 use the control objective. Does the LLM's lead over the rules hold in Base (destroy the enemy base) and Elimination (destroy the enemy army; at the time limit the side with more HP left wins)?
+
+**How:** plan `experiment-modes`: Sonnet alone against the rules, and the rules against themselves as each map's baseline, in Base and in Elimination; the twelve maps of R27, both side assignments, paused AI timing: 24 matches per pairing and objective, 96 in all, 48 with an LLM. Code: tag `experiment-1`. The point difference of Control has no counterpart that compares across these objectives, so the results are given as matches won.
+
+| Objective | Sonnet vs rules, won / lost | Maps won from both sides / each side once / lost from both | Average length, Sonnet's matches | Average length, rules vs rules |
+|---|---|---|---|---|
+| Base | 22 / 2 | 10 / 2 / 0 | 162 s | 255 s |
+| Elimination | 17 / 7 | 6 / 5 / 1 | 495 s | 500 s |
+
+**Findings:**
+- ✅ In Base the lead holds as in Control (22 of 24 there too): Sonnet's two losses came on map sides where the rules lost as well, and it ends a match about a third sooner than the rules do against themselves.
+- ⚠️ In Elimination the lead is smaller: 17 of 24, and the share of matches won over the maps is 0.71 [0.50, 0.88], an interval that reaches an even result. Nearly every match ran to the 500 s limit and was decided by the HP left (2 ended by elimination), so the objective as it is set measures who loses less, not who destroys the other.
+- ✅ No request failed in 96 matches; Sonnet's median answer took 3.3 s.
+
+**Conclusion:** the LLM's lead is not a property of the control objective: it holds where there is a place to take (Control, Base) and is weaker where the only aim is the enemy army.
+
+**Related:** D30, D71, R27.
 
 ## Problems log
 
