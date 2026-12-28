@@ -61,33 +61,33 @@ const EXPERIMENTS: Experiment[] = [
       'The LLM beats the rules clearly: 21 or 22 of 24 matches in every form, also on the maps where the rules on its side lose to the rules on the other.',
       'What the decision models add could not be measured: against the same opponent the three forms are within each other’s intervals.',
       'Sonnet against itself ended 8 to 16. A difference of that size between two pairings is therefore noise at 24 matches.',
-      'Checked on twelve more maps: Sonnet against itself ended 9 to 15 there, with an average of −21 points [−78, 34], so 17 to 31 over all 48 matches. Of the 24 pairs of matches on one map, 13 went to the same seat both times and 11 did not, which is what chance alone gives.',
+      'Checked on twelve more maps: Sonnet against itself ended 9 to 15 there, with an average of −21 points [−78, 34], and on a third twelve 13 to 11, with +11 points [−62, 79]. Over all 72 matches that is 30 to 42 with an average of −31 points [−73, 9]: no side of a model against itself is ahead. Of the 36 pairs of matches on one map, 20 went to the same seat both times and 16 did not, close to what chance alone gives.',
       'No request failed in 192 matches. The LLM answered in about 3.3 s, Jev in 0.26 s, Snap in 0.38 s (median).',
     ],
   },
   {
     title: 'Experiment 2: the LLM models',
     status: 'done',
-    progress: '216 matches',
+    progress: '264 matches',
     question: 'Does a larger or more capable LLM command better than a smaller one?',
     setup:
-      'Claude Haiku, Sonnet, Opus and Fable without a decision model: Haiku, Opus and Fable against the rules (Sonnet’s matches are Experiment 1’s), and the four against each other. The same 12 maps, both sides. Fable’s 96 matches were played after the other 120, with the same game and settings.',
+      'Claude Haiku, Sonnet, Opus and Fable without a decision model: Haiku, Opus and Fable against the rules (Sonnet’s matches are Experiment 1’s), and the four against each other. The same 12 maps, both sides. Fable’s 96 matches were played after the other 120, with the same game and settings. The two pairings that showed no leader, Haiku against Sonnet and Fable against Opus, were then played on 12 more maps: their rows count 48 matches on 24 maps.',
     rows: [
       row('Haiku', 'Rules', 22, 2, 0, 24, [439, 302, 563]),
       row('Opus', 'Rules', 24, 0, 0, 24, [702, 651, 744]),
-      row('Haiku', 'Sonnet', 13, 11, 0, 24, [47, 1, 97]),
+      row('Haiku', 'Sonnet', 30, 18, 0, 48, [75, 32, 120]),
       row('Sonnet', 'Opus', 3, 21, 0, 24, [-237, -306, -161]),
       row('Haiku', 'Opus', 5, 19, 0, 24, [-144, -249, -36]),
       row('Fable', 'Rules', 23, 1, 0, 24, [639, 548, 715]),
       row('Fable', 'Haiku', 22, 2, 0, 24, [253, 178, 337]),
       row('Fable', 'Sonnet', 23, 1, 0, 24, [235, 162, 304]),
-      row('Fable', 'Opus', 11, 13, 0, 24, [21, -66, 106]),
+      row('Fable', 'Opus', 22, 26, 0, 48, [6, -56, 66]),
     ],
     findings: [
       'Opus and Fable are the strongest: Opus won all 24 matches against the rules and Fable 23, by about one and a half times the points of Haiku and Sonnet, and each won 19 to 23 of 24 against Sonnet and Haiku.',
-      'Opus and Fable cannot be told apart: 13 to 11 for Opus, an average of +21 points for Fable with an interval that includes 0. Of the 12 maps Fable won both matches on 2 and lost both on 3; on the other 7 the same seat won both times. The step from Sonnet to Opus shows in the results; the step from Opus to Fable, the most capable model, does not at 24 matches.',
-      'Haiku and Sonnet cannot be told apart either: 13 to 11, and both win 22 of 24 against the rules. The smaller model is not the weaker commander here.',
-      'No request failed in 216 matches.',
+      'Opus and Fable cannot be told apart: 11 to 13 on the first 12 maps and 11 to 13 again on the second, 22 to 26 over 48 matches with an average of +6 points for Fable and an interval that includes 0. On 16 of the 24 maps the same seat won both matches; Fable won both on 3 and lost both on 5. The step from Sonnet to Opus shows in the results; the step from Opus to Fable, the most capable model, does not.',
+      'Haiku is not behind Sonnet, and over 48 matches it is ahead: 13 to 11 on the first 12 maps, 17 to 7 on the second, 30 to 18 in all with an average lead of 75 points. Both win 22 of 24 against the rules. The smaller model is not the weaker commander here.',
+      'Four requests got no answer in time, all in Fable against Opus on the second 12 maps, and were asked again at the next report; no other request failed in 264 matches.',
     ],
   },
   {
@@ -138,10 +138,10 @@ const EXPERIMENTS: Experiment[] = [
 
 // Under a table with the point difference: what the two last columns are
 const MARGIN_NOTE =
-  'Average point difference: side A’s points at the end of a match minus side B’s, averaged over the 12 maps. A positive number means A led. The 95% interval is the range that average is expected to fall in on other maps; a range that includes 0 means no side is shown to be ahead.';
+  'Average point difference: side A’s points at the end of a match minus side B’s, averaged over the maps played (12, or 24 where a row counts 48 matches). A positive number means A led. The 95% interval is the range that average is expected to fall in on other maps; a range that includes 0 means no side is shown to be ahead.';
 
 const LIMITS: string[] = [
-  '24 matches per pairing show large differences only. An LLM against itself gave 8 to 16.',
+  '24 matches per pairing show large differences only. An LLM against itself gave 8 to 16 on 12 maps, and 30 to 42 over 72 matches on 36.',
   'The decision models were measured in Experiment 1 only: with them a match sends about a million tokens per side to a paid service, so the later experiments run without them.',
   'One LLM family so far, real time with three pairings only, and the other objectives with Sonnet only.',
   'A match with an LLM cannot be replayed exactly: the same request can get a different answer.',
