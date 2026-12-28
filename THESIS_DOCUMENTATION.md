@@ -33,6 +33,7 @@ A running record of the project's process: what was built, which decisions were 
 | 2026-12-05 | Preparing the experiments: the rulebook's stance without switch conditions (D67), the tactical option list turning with every request (D68), a restated LLM order that leaves the tactical layer's way alone (D69), Snap asked by a versioned id (D70); the side balance of random maps measured (R23) and the experiments' design fixed (D71) |
 | 2026-12-24 | Experiment 4 complete: real-time AI timing gives the paused results (R24). Experiment 2 extended with Claude Fable 5.2: it beats the rules as Opus does and is level with Opus (R25) |
 | 2026-12-25 | Fable against Sonnet and against Haiku, 23 and 22 of 24 (R25). The Experiments page shows Fable's matches in Experiment 2's table, as its fourth model |
+| 2026-12-28 | 72 more matches on new maps for the three pairings without a leader: Fable and Opus stay level (22 to 26 over 48), Haiku leads Sonnet (30 to 18), Sonnet against itself 30 to 42 over 72 (R26) |
 
 ---
 
@@ -1352,6 +1353,30 @@ The last two rows are a second plan, `experiment-5b-fable-models`, of the same f
 **Conclusion:** a more capable model is not a better commander here beyond Opus. What limits the result at that level is more likely the game (the map and the seat, the orders available, the rule layer that carries them out) than the model.
 
 **Related:** D44, D71, R23, R24.
+
+### R26: more maps for the pairings without a leader (2026-12-28)
+
+**Question:** three pairings ended close at 24 matches: Fable against Opus (11 to 13, R25), Haiku against Sonnet (13 to 11, `experiment-2-llm-models`) and Sonnet against itself (17 to 31 over the 48 matches of `experiment-1-layers` and `experiment-1b-sonnet-mirror`). Is there a difference that 24 matches hide, and how large is the noise of a model against itself?
+
+**How:** 72 more matches, of the form of all earlier ones (control objective, 480 s, 150 soldiers a side, random maps, both side assignments, paused AI timing, no tactical layer). Plan `experiment-2b-more-maps`: Haiku against Sonnet and Fable against Opus on the twelve seeds `experiment-1b-sonnet-mirror` had played (1041, 1006, 1010, 1042, 1012, 1011, 1046, 1013, 1015, 1051, 1014, 1018). Plan `experiment-1c-sonnet-mirror`: Sonnet against itself on a third set of twelve seeds (1056, 1016, 1020, 1065, 1017, 1022, 1074, 1019, 1023, 1092, 1021, 1027). Every set was chosen by the rule of D71 before any AI match: from the rules against the rules on seeds 1000 to 1199, the next four balanced, four medium and four lopsided maps. Code `f8257fd`, Agent SDK 0.3.290; played 2026-12-26 to 2026-12-28. During the run the account's own limit for Fable ran out; the matches in which Fable was refused, and those in which a model stopped answering, were set aside and played again by the rule of R24.
+
+| Pairing | First maps | New 12 maps | All matches | Average points over all maps [95% interval] | Maps won from both sides / lost from both / the same seat won both |
+|---|---|---|---|---|---|
+| Fable vs Opus | 11 / 13 | 11 / 13, −8 [−93, 81] | 22 / 26 (48) | +6 [−56, 66] | 3 / 5 / 16 |
+| Haiku vs Sonnet | 13 / 11 | 17 / 7, +103 [33, 173] | 30 / 18 (48) | +75 [32, 120] | 7 / 1 / 16 |
+| Sonnet vs Sonnet | 17 / 31 (24 maps) | 13 / 11, +11 [−62, 79] | 30 / 42 (72) | −31 [−73, 9] | 5 / 11 / 20 |
+
+The intervals over all maps are computed as the experiment analysis computes them (the average per map, a bootstrap over the maps), on the matches of the plans together.
+
+**Findings:**
+- ✅ Fable and Opus stay level: the second twelve maps gave the same 11 to 13 as the first, and the interval over 24 maps is narrower and still around 0. On 16 of the 24 maps the seat decided both matches. The conclusion of R25 holds at twice the matches.
+- ⚠️ Haiku against Sonnet did not stay level: 17 to 7 on the new maps, 30 to 18 in all, and the interval of the average point difference is above 0. The smaller model is not the weaker commander here and may be the better one against Sonnet; against the rules the two win equally often (22 of 24), and against Opus both lose.
+- ✅ Sonnet against itself is the measure of noise: 8 to 16, 9 to 15 and 13 to 11 on three sets of twelve maps. Over 72 matches the interval of the average point difference includes 0, as it must for one model on both sides. A result of 8 to 16 at 24 matches therefore says nothing by itself; this is the yardstick for every pairing of 24 matches in the experiments.
+- ⚠️ Four requests got no answer within the time allowed (two of Fable, two of Opus, in `experiment-2b-more-maps`); each was asked again at the next report and the matches were kept. No other request failed.
+
+**Conclusion:** doubling the matches settled one of the three questions in each direction: Fable and Opus are level in this game, Haiku is at least Sonnet's equal, and a model against itself can show 8 to 16 by chance. Differences of that size between two pairings of 24 matches are not findings.
+
+**Related:** D44, D71, R24, R25.
 
 ## Problems log
 
