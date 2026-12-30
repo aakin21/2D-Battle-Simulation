@@ -128,26 +128,27 @@ const EXPERIMENTS: Experiment[] = [
   {
     title: 'Experiment 5: LLMs of other providers',
     status: 'done',
-    progress: '96 of 96 matches',
+    progress: '108 of 108 matches',
     question: 'How do the models of other companies command against Claude’s?',
     setup:
-      'Google’s four Gemini models (Carbon, Neon, Helium, Hydrogen) each against the Claude model of the same place in its line-up (Fable, Opus, Sonnet, Haiku), and OpenAI’s GPT-6 Luna, the smallest GPT-6 model, against Haiku, Opus and Fable and against Gemini Hydrogen. No pairing plays the rules. Six maps, both sides: 12 matches per pairing. Five maps are random: two of the 12 maps of the other experiments and three chosen because both armies have nearly the same way to both points. The sixth was drawn for this experiment, its eastern half the western half turned around. Gemini and GPT ran through their makers’ command-line programs on an account’s sign-in, one conversation per side and match, as Claude does: Gemini at its low reasoning level, GPT and Claude as those programs set them.',
+      'Google’s four Gemini models (Carbon, Neon, Helium, Hydrogen) each against the Claude model of the same place in its line-up (Fable, Opus, Sonnet, Haiku), and OpenAI’s GPT-6 Luna, the smallest GPT-6 model, against Haiku, Sonnet, Opus and Fable and against Gemini Hydrogen. No pairing plays the rules. Six maps, both sides: 12 matches per pairing. Five maps are random: two of the 12 maps of the other experiments and three chosen because both armies have nearly the same way to both points. The sixth was drawn for this experiment, its eastern half the western half turned around. Gemini and GPT ran through their makers’ command-line programs on an account’s sign-in, one conversation per side and match, as Claude does: Gemini at its low reasoning level, GPT and Claude as those programs set them.',
     rows: [
       row('Gemini Carbon', 'Fable', 10, 2, 0, 12, null),
       row('Gemini Neon', 'Opus', 8, 4, 0, 12, null),
       row('Gemini Helium', 'Sonnet', 9, 3, 0, 12, null),
       row('Gemini Hydrogen', 'Haiku', 9, 3, 0, 12, null),
       row('GPT-6 Luna', 'Haiku', 5, 7, 0, 12, null),
+      row('GPT-6 Luna', 'Sonnet', 6, 6, 0, 12, null),
       row('GPT-6 Luna', 'Opus', 2, 10, 0, 12, null),
       row('GPT-6 Luna', 'Fable', 1, 11, 0, 12, null),
       row('GPT-6 Luna', 'Gemini Hydrogen', 2, 10, 0, 12, null),
     ],
     findings: [
       'Gemini led Claude in every pairing and won 36 of the 48 matches, by 188 points on average. On 13 of the 24 map and pairing combinations the Gemini model won from both sides, on 1 the Claude model did.',
-      'GPT-6 Luna was close to Haiku (5 to 7) and lost clearly to the larger models: 2 to 10 against Opus and 1 to 11 against Fable. Gemini Hydrogen beat it 10 to 2. Among the smallest models the order was Hydrogen, Haiku, Luna.',
-      '12 matches per pairing show large differences only (Sonnet against itself gave 8 to 16 at 24 matches): the totals over 48 and 36 matches carry the result, a single row of 8 to 4 or 5 to 7 does not.',
+      'GPT-6 Luna was close to Haiku (5 to 7) and level with Sonnet (6 to 6), and lost clearly to the two largest models: 2 to 10 against Opus and 1 to 11 against Fable. Gemini Hydrogen beat it 10 to 2. Among the smallest models the order was Hydrogen, Haiku, Luna.',
+      '12 matches per pairing show large differences only (Sonnet against itself gave 8 to 16 at 24 matches): the totals over 48 matches carry the result, a single row of 8 to 4 or 5 to 7 does not.',
       'The models are compared as they could be reached, not at equal settings: Gemini at its low reasoning level, and of OpenAI’s models only the smallest.',
-      'Three requests in 96 matches got no answer in time (one each of Carbon, Luna and Fable) and were asked again at the next report. Median answer: Carbon 10.6 s, Neon 10.0 s, Helium and Hydrogen 5.5 s, Luna 7.2 s; the battle waited for every answer.',
+      'Three requests in 108 matches got no answer in time (one each of Carbon, Luna and Fable) and were asked again at the next report. Median answer: Carbon 10.6 s, Neon 10.0 s, Helium 5.5 s, Hydrogen 5.2 s, Luna 7.1 s; the battle waited for every answer.',
     ],
   },
 ];
