@@ -35,6 +35,7 @@ A running record of the project's process: what was built, which decisions were 
 | 2026-12-25 | Fable against Sonnet and against Haiku, 23 and 22 of 24 (R25). The Experiments page shows Fable's matches in Experiment 2's table, as its fourth model |
 | 2026-12-28 | 72 more matches on new maps for the three pairings without a leader: Fable and Opus stay level (22 to 26 over 48), Haiku leads Sonnet (30 to 18), Sonnet against itself 30 to 42 over 72 (R26) |
 | 2026-12-29 | Experiments 1 to 3 written into the log as R27 to R29 (played 2026-12-05 to 2026-12-19) |
+| 2026-12-30 | Experiment 5 complete: Gemini's four models and GPT-6 Luna against the Claude models, 96 matches on six maps, each model on its maker's program and a sign-in; Gemini leads Claude 36 to 12, Luna is level with Haiku and behind the larger models (R30) |
 
 ---
 
@@ -1450,6 +1451,46 @@ Written on 2026-12-29; R27 to R29 record the three experiments that were played 
 **Conclusion:** the LLM's lead is not a property of the control objective: it holds where there is a place to take (Control, Base) and is weaker where the only aim is the enemy army.
 
 **Related:** D30, D71, R27.
+
+### R30: Experiment 5, the models of other companies against Claude's (2026-12-30)
+
+**Question:** every experiment so far used Claude models. How do the models of other companies command against them (D52)?
+
+**How:** D52 planned this comparison through OpenRouter with a key. It was played instead on sign-ins, as the Claude models are (D61): no API key and no paid request.
+- Gemini: Google's Antigravity CLI (`agy` 1.6.6, print mode) on a Google AI Pro account's sign-in, as a command of the server's settings (`cli:<name>`, `CLI_HISTORY_TURNS=0`). A small wrapper keeps one Antigravity conversation per side and match: the first report goes with the rulebook, each later one alone into the same conversation. Models `gemini-4-carbon-low`, `gemini-4-neon-low`, `gemini-helium-low`, `gemini-4-hydrogen-low`: the low reasoning level.
+- GPT: OpenAI's Codex CLI (0.180.0) on a free ChatGPT account's sign-in, the repository's `codex:<model>` session, Codex's default reasoning level. A free account reaches only `gpt-6-luna` of the GPT-6 models (Astra and Sol were refused), so the smallest model stands for OpenAI.
+- Claude: the Agent SDK (0.3.290) as before.
+
+No pairing plays the rules. Gemini's four models each play the Claude model at the same place in its line-up (the author's choice, 2026-12-29), Luna plays Haiku, Opus and Fable, and Luna plays Gemini Hydrogen. Control objective (480 s), 150 soldiers a side, both side assignments, paused AI timing, no tactical layer. Six maps, 12 matches per pairing, 96 in all:
+- seeds 1024 and 1029, two of the twelve maps of R27;
+- seeds 1397, 1245 and 1393, chosen from seeds 1200 to 1399 as the three on which both armies have the most nearly equal travel time to both points, with few mountains between them (a measure made for this experiment: the shortest way from each start zone to A and B with forest and swamp slowing it);
+- a map drawn for this experiment (`experiments/plans/maps/experiment-5-designed.map.txt`): its eastern half is the western half turned by 180°, with a mountain west of A, its copy east of B and the other mountains at the edges. The author asked for it after judging the maps of seeds 1024 and 1029 not equal for the two sides although the rules against the rules end close on them.
+
+Code `3c32db8`; played 2026-12-29 to 2026-12-30. Two matches of Carbon against Fable were set aside and played again by the rule of R24: in one Fable was refused by the account's limit, in the other Carbon's quota ran out before the end.
+
+| Pairing | Won / lost | Average points | Maps won from both sides / lost from both / each side once |
+|---|---|---|---|
+| Gemini Carbon vs Fable | 10 / 2 | +156 | 4 / 0 / 2 |
+| Gemini Neon vs Opus | 8 / 4 | +123 | 3 / 1 / 2 |
+| Gemini Helium vs Sonnet | 9 / 3 | +253 | 3 / 0 / 3 |
+| Gemini Hydrogen vs Haiku | 9 / 3 | +221 | 3 / 0 / 3 |
+| GPT-6 Luna vs Haiku | 5 / 7 | −118 | 1 / 2 / 3 |
+| GPT-6 Luna vs Opus | 2 / 10 | −222 | 0 / 4 / 2 |
+| GPT-6 Luna vs Fable | 1 / 11 | −256 | 0 / 5 / 1 |
+| GPT-6 Luna vs Gemini Hydrogen | 2 / 10 | −108 | 0 / 4 / 2 |
+
+Average points: the first-named model's points minus the other's, averaged over its 12 matches. No interval is given: six maps are too few for the bootstrap over maps of the other experiments.
+
+**Findings:**
+- ⚠️ Gemini led Claude in every pairing: 36 of 48 matches, +188 points on average. A single pairing of 12 matches shows large differences only (R26: Sonnet against itself gave 8 to 16 at 24), so 8 to 4 is not a finding by itself; the total over 48 matches and four pairings is.
+- ✅ GPT-6 Luna is close to Haiku (5 to 7) and clearly behind Opus (2 to 10), Fable (1 to 11) and Gemini Hydrogen (2 to 10). Among the three smallest models the order is Hydrogen, Haiku, Luna.
+- ⚠️ The models are compared as they could be reached, not at equal settings: Gemini at its low reasoning level, Claude and GPT at their programs' defaults, OpenAI by its smallest model only. The result says how these configurations command in this game, not which company's model is better in general.
+- ⚠️ The seat mattered on some maps whoever sat there: on seed 1029 East won 14 of 16 matches, on the drawn map West won 12 of 16 although its halves are copies of each other; on the other four maps the seats are within 10 to 6. Each pairing plays every map from both sides, so this does not favour a model.
+- ✅ Three requests got no answer within 110 s (one each of Carbon, Luna and Fable); each was asked again at the next report and the matches were kept. In one match Haiku gave 24 orders instead of 32 because its heroes were dead by 360 s. Median answer: Carbon 10.6 s, Neon 10.0 s, Helium 5.5 s, Hydrogen 5.5 s, Luna 7.2 s; the Claude models against Gemini: Fable 10.7 s, Opus 7.3 s, Sonnet 3.7 s, Haiku 4.0 s; against Luna: Fable 5.4 s, Opus 6.1 s, Haiku 4.1 s.
+
+**Conclusion:** the LLM's command of this game is not a property of Claude: Gemini's models at a low reasoning level beat the Claude models of the same place in the line-up, and a small GPT model plays level with the smallest Claude model. The order of the models inside one company (R25, R26) does not carry over to an order between companies.
+
+**Related:** D52, D61, R24, R25, R26, R27.
 
 ## Problems log
 
